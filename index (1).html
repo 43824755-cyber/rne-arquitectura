@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RNE Arquitectura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de obra, precisa y sobria, como una lámina de detalles
+   IDEA: la libreta de detalles del arquitecto: cada norma dibujada con sus cotas en rojo
+   PICTURE: cortes, plantas y elevaciones con figura humana o silla de ruedas para dar escala
+   COLOUR and TYPE: papel blanco, grafito, lápiz azul para lo dibujado, rojo para lo normado; Plex Condensed + Plex Sans
+   LAYOUT: buscador fijo arriba, fichas en rejilla, ficha abierta como hoja inferior, barra de app abajo */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5f1,#13161a);--paper:light-dark(#ffffff,#1c2025);--ink:light-dark(#1d232b,#e8ebee);
+--mute:light-dark(#5b6470,#9ba5b1);--line:light-dark(#dcdbd3,#2e343c);--blue:light-dark(#2456a6,#86adf0);
+--red:light-dark(#c4352b,#ff8070);--fill:light-dark(#e9eff9,#1f2d44);--grid:light-dark(#eceae3,#1f242a);
+--fig:light-dark(#8e98a4,#6f7a87);--ok:light-dark(#1f7a4a,#6fd39d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:86px}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:14px max(4vw,14px) 10px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.brand h1{font-size:23px}.brand span{color:var(--mute);font-size:13px}
+.sbox{display:flex;gap:6px;align-items:center;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:3px 4px 3px 12px}
+.sbox:focus-within{border-color:var(--blue)}
+.sbox svg{width:20px;height:20px;stroke:var(--mute);fill:none;stroke-width:2;flex:none}
+.sbox input{flex:1;border:0;background:none;font:16px "IBM Plex Sans",sans-serif;color:var(--ink);padding:10px 0;outline:none}
+.sbox button{border:0;background:none;color:var(--mute);font-size:22px;width:42px;height:42px;border-radius:8px;cursor:pointer}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:7px 13px;font:500 14px "IBM Plex Sans",sans-serif;cursor:pointer;min-height:38px}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.q{color:var(--blue);border-style:dashed}
+main{max-width:1180px;margin:0 auto;padding:14px max(4vw,14px)}
+.hint{color:var(--mute);font-size:14px;margin:2px 0 14px}.hint b{color:var(--blue);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0;font:inherit;color:inherit;width:100%}
+.card:focus-visible,.chip:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.art{background:var(--fill);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:16px 16px}
+.card .art{aspect-ratio:420/260;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px}
+.card .art>svg{width:100%;height:100%}
+.card .art>.hg{width:100%;max-height:100%;overflow:hidden;font-size:12.5px}
+.card .art .bars .br:nth-child(n+6),.card .art .ratio .rr:nth-child(n+4),.card .art .tiles .tl:nth-child(n+5),.card .art .checks li:nth-child(n+5){display:none}
+.card .tx{padding:11px 14px 14px}
+.tag{display:inline-block;font:600 12px "IBM Plex Sans",sans-serif;color:var(--blue);background:var(--fill);border-radius:6px;padding:2px 8px;margin:0 4px 6px 0}
+.card h3{font-size:19px;margin-bottom:4px}
+.card p{margin:0;color:var(--mute);font-size:14px}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.kv span{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 8px}.kv b{color:var(--red);white-space:nowrap}
+mark{background:none;color:var(--blue);font-weight:600}
+.empty{background:var(--paper);border:1px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);grid-column:1/-1}
+/* dibujo */
+svg .w{fill:var(--paper);stroke:var(--ink);stroke-width:2}
+svg .w1{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}
+svg .z{fill:var(--blue);fill-opacity:.16;stroke:none}
+svg .zl{fill:var(--blue);fill-opacity:.1;stroke:var(--blue);stroke-width:1.5;stroke-dasharray:6 4}
+svg .zr{fill:var(--red);fill-opacity:.18;stroke:var(--red);stroke-width:1.2}
+svg .b{fill:none;stroke:var(--blue);stroke-width:2.6;stroke-linecap:round}
+svg .bd{fill:none;stroke:var(--blue);stroke-width:2.2;stroke-dasharray:7 5;stroke-linecap:round}
+svg .win{fill:none;stroke:var(--blue);stroke-width:6}
+svg .gr{fill:none;stroke:var(--ink);stroke-width:3}
+svg .g{fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4}
+svg .c{fill:none;stroke:var(--red);stroke-width:1.4}
+svg .t{fill:var(--red);font:600 14px "IBM Plex Sans",sans-serif}
+svg .tb{fill:var(--red);font:700 22px "IBM Plex Sans Condensed",sans-serif}
+svg .n{fill:var(--mute);font:500 12.5px "IBM Plex Sans",sans-serif}
+svg .nk{fill:var(--ink);font:600 13px "IBM Plex Sans",sans-serif}
+svg .lab{fill:var(--mute);font:700 12px "IBM Plex Sans Condensed",sans-serif}
+svg .fig{fill:var(--fig)}
+svg .figs{fill:none;stroke:var(--fig);stroke-linecap:round;stroke-linejoin:round}
+svg .car{fill:var(--fig);fill-opacity:.45;stroke:var(--fig);stroke-width:1}
+svg .red{fill:var(--red)}
+svg .bl{fill:var(--blue)}
+svg .zebra{fill:url(#zb)}
+/* gráficos html */
+.hg{padding:10px 12px}
+.hg .cap{font-size:12px;color:var(--mute);margin-bottom:6px}
+.bars{display:grid;gap:6px}
+.br{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px}
+.br .bl{line-height:1.2}
+.br .bt{height:14px;background:var(--paper);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.br .bt i{display:block;height:100%;background:var(--blue);opacity:.75}
+.br .bt i.r2{background:var(--red);opacity:.55}
+.br b{color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;min-width:4.5em}
+.lg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:6px}.lg i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ratio{display:grid;gap:9px}
+.rr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.rr .ic{display:flex;gap:2px;align-items:center;color:var(--blue);font-weight:700;font-size:14px;white-space:nowrap}
+.rr .ic.o{color:var(--red)}
+.rr svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rr .eq{color:var(--mute)}
+.rr small{font-size:13px;color:var(--ink);line-height:1.25}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.tl{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:9px 10px}
+.tl b{display:block;font:700 clamp(20px,5vw,26px)/1.05 "IBM Plex Sans Condensed",sans-serif;color:var(--red)}
+.tl span{font-size:13px;line-height:1.25;display:block;margin-top:3px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checks li{background:var(--paper);border:1px solid var(--line);border-radius:9px;padding:7px 10px 7px 36px;position:relative;font-size:14px;line-height:1.3}
+.checks li::before{content:"✓";position:absolute;left:11px;top:6px;font-weight:700;color:var(--ok)}
+.checks li.x::before{content:"✕";color:var(--red)}
+.checks li.i::before{content:"•";color:var(--blue);font-size:20px;top:1px}
+/* hoja de detalle */
+#sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+#sheet.open{display:flex}
+.panel{background:var(--paper);width:min(780px,100%);max-height:94vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:0 0 28px;overscroll-behavior:contain}
+@media(min-width:820px){#sheet{align-items:center}.panel{border-radius:18px}}
+.ptop{position:sticky;top:0;background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);z-index:2}
+.ptop button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;min-width:44px;height:44px;font:500 15px "IBM Plex Sans",sans-serif;cursor:pointer;padding:0 12px}
+.big{padding:12px}
+.big>svg{width:100%;height:auto;max-height:56vh;display:block}
+.big>.hg{font-size:14.5px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mute);padding:8px 16px 0}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:5px}
+.pb{padding:12px 18px 0}.pb h2{font-size:27px;margin:4px 0 8px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.v{color:var(--red);font-weight:600;text-align:right}
+.note{background:var(--bg);border-left:3px solid var(--blue);padding:10px 12px;border-radius:0 8px 8px 0;font-size:14px;margin:10px 0}
+.src{font-size:13px;color:var(--mute)}
+.rel{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.rel button{flex:none;max-width:220px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font:500 13.5px/1.25 "IBM Plex Sans",sans-serif;cursor:pointer}
+.rel button small{display:block;color:var(--blue);font-weight:600}
+/* normas */
+.nlist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.nrow{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:13px 14px;display:grid;grid-template-columns:70px 1fr;gap:12px;align-items:start;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.nrow .code{font:700 21px "IBM Plex Sans Condensed",sans-serif;color:var(--blue)}
+.nrow h3{font-size:17px}.nrow small{color:var(--mute);display:block;margin-top:3px;line-height:1.35}
+.nrow p{margin:5px 0 0;font-size:13.5px;line-height:1.35}
+/* calculadoras */
+.calc{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.calc>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.calc>summary::-webkit-details-marker{display:none}
+.calc>summary h3{font-size:19px}.calc>summary small{color:var(--mute);font-size:13px;display:block;margin-top:2px}
+.calc>summary::after{content:"+";font-size:24px;color:var(--mute)}
+.calc[open]>summary::after{content:"–"}
+.cb{padding:0 16px 16px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin-bottom:12px}
+label{font-size:14px;color:var(--mute);display:block}
+input[type=number],select{width:100%;font:16px "IBM Plex Sans",sans-serif;padding:10px 11px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px;min-height:46px}
+input:focus,select:focus{outline:none;border-color:var(--blue)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);min-height:46px}
+.chk input{width:20px;height:20px}
+.res{font:700 clamp(26px,7vw,36px)/1.1 "IBM Plex Sans Condensed",sans-serif;color:var(--red)}
+.res small{display:block;font:400 14px/1.45 "IBM Plex Sans",sans-serif;color:var(--mute);margin-top:4px}
+.rt{width:100%;font-size:14.5px;margin:10px 0 0;table-layout:fixed}.rt td{padding:8px 4px}.rt td:first-child{width:56%}.rt td small{display:block;color:var(--mute);font-size:12.5px;line-height:1.3;margin-top:2px}
+input[type=search]::-webkit-search-cancel-button{display:none}
+.ok{color:var(--ok)}.bad{color:var(--red)}
+.cb .art{border-radius:10px;margin-top:12px;padding:8px}.cb .art svg{width:100%;height:auto;display:block}
+/* teoría */
+.exp{background:var(--fill);border-radius:12px;padding:12px 14px;margin:14px 0 4px}
+.exp h3{font-size:16px;margin:0 0 4px;color:var(--blue)}.exp p{margin:0 0 10px;font-size:15px;line-height:1.5}.exp p:last-child{margin:0}
+.terms{display:grid;gap:6px;margin:8px 0}
+details.term{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+details.term summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:14.5px;list-style:none}
+details.term summary::before{content:"?";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--blue);color:var(--paper);font-size:12px;margin-right:8px;vertical-align:1px}
+details.term p{margin:0 0 10px;font-size:14.5px;line-height:1.45}
+.defbox{background:var(--paper);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+.defbox b{color:var(--blue)}.defbox p{margin:4px 0 0;font-size:14.5px}
+.lec{background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.lec>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.lec>summary::-webkit-details-marker{display:none}
+.lec .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--fill);color:var(--blue);display:grid;place-items:center;font:700 16px "IBM Plex Sans Condensed",sans-serif}
+.lec h3{font-size:18.5px}.lec small{color:var(--mute);font-size:13.5px;display:block;margin-top:2px}
+.lec .lb{padding:0 16px 16px}.lec .lb p{font-size:15.5px;line-height:1.6;margin:0 0 12px;max-width:68ch}
+.lec .art{border-radius:10px;padding:8px;margin:4px 0 14px}.lec .art>svg{width:100%;height:auto;display:block;max-height:300px}
+.gls{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.gi{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.gi b{display:block;color:var(--blue);font-size:15.5px}.gi p{margin:3px 0 0;font-size:14.5px;line-height:1.45}
+.gi button{margin-top:6px;border:0;background:none;color:var(--blue);font:600 13.5px "IBM Plex Sans",sans-serif;padding:4px 0;cursor:pointer}
+.sub{font-size:20px;margin:22px 0 8px}
+#gq{width:100%;font:16px "IBM Plex Sans",sans-serif;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);margin-bottom:10px}
+/* nav */
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--paper);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:10;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;color:var(--mute);font:500 13px "IBM Plex Sans",sans-serif;padding:8px 0 10px;min-height:62px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.on{color:var(--blue)}
+.view{display:none}.view.on{display:block}
+.vh{font-size:26px;margin-bottom:4px}
+.disc{font-size:13px;color:var(--mute);margin:26px 0 6px;line-height:1.5}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .15s}.card:active{transform:scale(.985)}.panel{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.4}}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>RNE Arquitectura</h1><span>15 normas técnicas · Título III.1 · Perú</span></div>
+  <div class="sbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="¿Ancho de escalera en colegio?, rampa, cochera, baño discapacitado, 0.90…" autocomplete="off" aria-label="Buscar en las normas"><button id="clr" aria-label="Borrar búsqueda">×</button></div>
+  <div class="chips" id="chips"></div>
+</header>
+
+<main>
+<section class="view on" id="v-buscar">
+  <div class="hint" id="hint"></div>
+  <div class="grid" id="res"></div>
+</section>
+
+<section class="view" id="v-normas">
+  <h2 class="vh">Las 15 normas</h2>
+  <p class="hint">Versión que cargaste. Toca una norma para ver sus fichas.</p>
+  <div class="nlist" id="nlist"></div>
+</section>
+
+<section class="view" id="v-aprende">
+  <h2 class="vh">Aprende</h2>
+  <p class="hint">Teoría breve para entender las normas: lecciones por tema con ejemplos resueltos y un glosario de términos.</p>
+  <div id="lecs"></div>
+  <h3 class="sub">Glosario</h3>
+  <input id="gq" type="text" placeholder="Buscar un término: aforo, vano, pendiente…" aria-label="Buscar en el glosario">
+  <div class="gls" id="gls"></div>
+</section>
+
+<section class="view" id="v-calc">
+  <h2 class="vh">Calculadoras</h2>
+  <p class="hint">Cálculos rápidos con los coeficientes de las normas. Úsalos para predimensionar.</p>
+
+  <details class="calc" open><summary><span><h3>Aforo y anchos de evacuación</h3><small>A.030–A.100 · A.130 Art. 22–24</small></span></summary><div class="cb">
+    <div class="row"><label>Uso del ambiente<select id="aU"></select></label><label>Área del piso o ambiente (m²)<input type="number" id="aA" value="400" min="0" step="1"></label></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="aS"> Salud o asilo sin rociadores</label></div>
+    <div id="aOut"></div>
+  </div></details>
+
+  <details class="calc"><summary><span><h3>Rampa</h3><small>A.120 Art. 6 · A.010 Art. 21</small></span></summary><div class="cb">
+    <div class="row"><label>Desnivel a salvar (m)<input type="number" id="rH" value="0.45" step="0.01" min="0"></label><label>Tipo de rampa<select id="rT"><option value="a120">Accesible (A.120)</option><option value="a010">General para personas (A.010, 12%)</option></select></label></div>
+    <div class="res" id="rOut"></div><div class="art" id="rArt"></div>
+  </div></details>
+
+  <details class="calc"><summary><span><h3>Escalera</h3><small>A.010 Art. 23</small></span></summary><div class="cb">
+    <div class="row"><label>Altura de piso a piso (m)<input type="number" id="eH" value="2.70" step="0.01" min="0"></label><label>Uso<select id="eU"><option value="0.25">Vivienda, industria (paso ≥ 0.25)</option><option value="0.28">Hospedaje, comercio, oficinas, comunales (≥ 0.28)</option><option value="0.30">Salud, educación, recreación, transporte (≥ 0.30)</option></select></label></div>
+    <div class="res" id="eOut"></div><div class="art" id="eArt"></div>
+  </div></details>
+
+  <details class="calc"><summary><span><h3>Pozo de luz multifamiliar</h3><small>A.020 Art. 11.4 b · Cuadro 04</small></span></summary><div class="cb">
+    <div class="row"><label>Altura del paramento más bajo (m)<input type="number" id="pH" value="21" step="0.1" min="0"></label><label>Lados con edificación propia<select id="pL"><option value="12">1 y 2 lados</option><option value="34">3 y 4 lados</option></select></label><label>Ambientes que ventila<select id="pT"><option value="A">A · dormitorios, salas, comedores</option><option value="B">B · cocinas, patios techados</option></select></label></div>
+    <div class="res" id="pOut"></div>
+  </div></details>
+
+  <details class="calc"><summary><span><h3>Dotación accesible</h3><small>A.120 Art. 11, 20, 25, 26, 27</small></span></summary><div class="cb">
+    <div class="row"><label>Estacionamientos totales<input type="number" id="dE" value="60" min="0"></label><label>Asientos (espectadores o espera)<input type="number" id="dA" value="250" min="0"></label><label>Habitaciones de hospedaje<input type="number" id="dH" value="80" min="0"></label><label>Comensales<input type="number" id="dC" value="120" min="0"></label></div>
+    <div id="dOut"></div>
+  </div></details>
+
+  <details class="calc"><summary><span><h3>Ducto de ventilación y residuos</h3><small>A.010 Art. 43–44</small></span></summary><div class="cb">
+    <div class="row"><label>Inodoros que ventilan al ducto, por piso<input type="number" id="uI" value="6" min="0"></label><label>Habitantes del edificio<input type="number" id="uP" value="80" min="0"></label></div>
+    <div id="uOut"></div>
+  </div></details>
+</section>
+
+<section class="view" id="v-fav">
+  <h2 class="vh">Guardados</h2>
+  <p class="hint">Fichas que marcaste con ☆ para tenerlas a mano en obra.</p>
+  <div class="grid" id="favs"></div>
+</section>
+
+<p class="disc">Herramienta de consulta rápida elaborada con el texto de las normas técnicas que cargaste. Los gráficos son esquemas explicativos, no planos a escala. Para expedientes y licencias verifica siempre el artículo citado en el texto oficial vigente (El Peruano, gob.pe/vivienda) y los parámetros urbanísticos de tu municipalidad, que pueden ser más exigentes. Si dos normas dan valores distintos para lo mismo, la ficha lo señala.</p>
+</main>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Detalle de la ficha"><div class="panel" id="panel"></div></div>
+
+<nav>
+  <button data-v="buscar" class="on"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Buscar</button>
+  <button data-v="normas"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/></svg>Normas</button>
+  <button data-v="aprende"><svg viewBox="0 0 24 24"><path d="M3 6l9-3 9 3-9 3z"/><path d="M7 8v5c0 1.5 2.5 3 5 3s5-1.5 5-3V8M21 6v6"/></svg>Aprende</button>
+  <button data-v="calc"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>Calcular</button>
+  <button data-v="fav"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Guardados</button>
+</nav>
+
+<script>
+{
+/* ================= NORMAS ================= */
+const NORMAS=[
+['A.010','Condiciones generales de diseño','RM 191-2021-VIVIENDA','Alturas, escaleras, pasajes, barandas, volados, azoteas, estacionamientos, ductos y evacuación.'],
+['A.011','Impacto vial en edificaciones','Criterios y condiciones de evaluación','Cuándo un proyecto necesita plan de mitigación del impacto vial.'],
+['A.020','Vivienda','RM 188-2021-VIVIENDA','Áreas mínimas, alturas, pozos de luz, puertas, escaleras, azoteas y dotaciones.'],
+['A.030','Hospedaje','RM 005-2019-VIVIENDA','Aforo, categorías de hotel, áreas de habitación y baño, pozos.'],
+['A.040','Educación','RM 068-2020-VIVIENDA','Aforo, alturas, puertas de aula, escaleras y servicios higiénicos.'],
+['A.050','Salud','DS 011-2012-VIVIENDA','Aforo, pasajes, escaleras, rampas y estacionamientos en hospitales.'],
+['A.060','Industria','DS 011-2006-VIVIENDA','Alturas, iluminación, ventilación y servicios para trabajadores.'],
+['A.070','Comercio','RM 061-2021-VIVIENDA','Aforo por tipo de local, alturas, vanos y pasajes.'],
+['A.080','Oficinas','DS 011-2006-VIVIENDA','Aforo, altura, puertas, servicios higiénicos e iluminación.'],
+['A.090','Servicios comunales','DS 011-2006-VIVIENDA','Aforo, escaleras, ascensores, servicios y estacionamientos.'],
+['A.100','Recreación y deportes','DS 006-2014-VIVIENDA','Aforo, butacas, tribunas, escaleras y primeros auxilios.'],
+['A.110','Transportes y comunicaciones','DS 011-2006-VIVIENDA','Terminales: alturas, pasajes y vanos.'],
+['A.120','Accesibilidad universal en edificaciones','RM 075-2023-VIVIENDA','Puertas, rampas, pasamanos, baños, ascensores, estacionamientos, señalización.'],
+['A.130','Requisitos de seguridad','DS 017-2012-VIVIENDA','Puertas y anchos de evacuación, señalización, iluminación de emergencia.'],
+['A.140','Bienes culturales inmuebles','RM 185-2021-VIVIENDA','Intervención en monumentos y obra nueva en zonas monumentales.']];
+const NM=Object.fromEntries(NORMAS.map(n=>[n[0],n]));
+
+/* ================= DIBUJO ================= */
+const S=(b,lab)=>`<svg viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg" role="img"><defs><pattern id="zb" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="10" fill="var(--blue)" fill-opacity=".35"/></pattern></defs>${lab?`<text x="10" y="17" class="lab">${lab}</text>`:''}${b}</svg>`;
+const T=(x,y,s,c='t',a='middle')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${s}</text>`;
+const cH=(x1,x2,y,s,dn)=>`<path class="c" d="M${x1} ${y}H${x2}M${x1} ${y-5}v10M${x2} ${y-5}v10"/>`+(s?T((x1+x2)/2,dn?y+17:y-7,s):'');
+const cV=(x,y1,y2,s,a='start')=>`<path class="c" d="M${x} ${y1}V${y2}M${x-5} ${y1}h10M${x-5} ${y2}h10"/>`+(s?T(a=='start'?x+7:x-7,(y1+y2)/2+5,s,'t',a):'');
+const P=(d,c='w')=>`<path class="${c}" d="${d}"/>`;
+const R=(x,y,w,h,c='w',rx=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" class="${c}"/>`;
+const C=(x,y,r,c='w')=>`<circle cx="${x}" cy="${y}" r="${r}" class="${c}"/>`;
+const person=(x,yf,k)=>{const h=k;return `<g class="fig"><circle cx="${x}" cy="${yf-1.58*h}" r="${.11*h}"/><path d="M${x-.2*h} ${yf-1.42*h}h${.4*h}l${-.05*h} ${.6*h}l${-.04*h} ${.82*h}h${-.08*h}l${-.03*h} ${-.62*h}l${-.03*h} ${.62*h}h${-.08*h}l${-.04*h} ${-.82*h}z"/></g>`};
+const wheel=(x,yf,k)=>`<g class="figs" style="stroke-width:${Math.max(2,.05*k)}"><circle cx="${x}" cy="${yf-.3*k}" r="${.3*k}"/><circle cx="${x+.5*k}" cy="${yf-.07*k}" r="${.07*k}"/><path d="M${x-.2*k} ${yf-.98*k}L${x-.13*k} ${yf-.5*k}H${x+.33*k}L${x+.5*k} ${yf-.14*k}"/></g><g class="fig"><circle cx="${x+.02*k}" cy="${yf-1.27*k}" r="${.1*k}"/><path d="M${x-.12*k} ${yf-1.12*k}h${.24*k}l${.02*k} ${.55*k}h${.45*k}l${.04*k} ${.45*k}h${-.1*k}l${-.04*k} ${-.33*k}h${-.5*k}z"/></g>`;
+const wtop=(x,y,k)=>`<g><rect x="${x-.33*k}" y="${y-.55*k}" width="${.66*k}" height="${1.1*k}" rx="${.08*k}" class="car"/><circle cx="${x}" cy="${y-.05*k}" r="${.12*k}" class="fig"/></g>`;
+const ptop=(x,y,k)=>`<g class="fig"><ellipse cx="${x}" cy="${y}" rx="${.25*k}" ry="${.13*k}"/><circle cx="${x}" cy="${y}" r="${.1*k}" style="fill:var(--paper)"/></g>`;
+const car=(x,y,w,h)=>R(x,y,w,h,'car',6)+P(`M${x+4} ${y+h*.28}H${x+w-4}`,'g');
+const steps=(x0,yf,cp,p,n)=>{let d=`M${x0} ${yf}`;for(let i=0;i<n;i++)d+=`v${-cp}h${p}`;return d+`V${yf}Z`};
+const arrow=(x,y,dir)=>{const m={r:`M${x} ${y}l-9 -5v10z`,d:`M${x} ${y}l-5 -9h10z`,l:`M${x} ${y}l9 -5v10z`,u:`M${x} ${y}l-5 9h10z`};return `<path d="${m[dir]}" class="bl"/>`};
+const door=(x,y,w,dir='u')=>{/* vano horizontal en y, hoja abre hacia dir */const s=dir=='u'?-1:1;return P(`M${x} ${y}V${y+s*w}`,'b')+P(`M${x+w} ${y}A${w} ${w} 0 0 ${dir=='u'?0:1} ${x} ${y+s*w}`,'g')};
+const fmt=v=>(Math.round(v*100)/100).toFixed(2);
+
+/* generadores html */
+const ICON={
+casa:'<path d="M3 11l9-7 9 7v9H3z"/><path d="M10 20v-5h4v5"/>',
+auto:'<path d="M4 15l2-5h12l2 5v4H4z"/><circle cx="8" cy="18" r="1.6"/><circle cx="16" cy="18" r="1.6"/>',
+bici:'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l2 7"/>',
+pers:'<circle cx="12" cy="6" r="2.5"/><path d="M7 21v-7a5 5 0 0 1 10 0v7"/>',
+cama:'<path d="M3 18V8M3 14h18v4M3 11h7v3M21 18v-4"/>',
+silla:'<circle cx="10" cy="17" r="4"/><path d="M8 4v8h7l2 5M8 9h6"/>',
+wc:'<path d="M7 4h6v6H7zM5 10h12a6 6 0 0 1-6 6v4H9v-4"/>',
+ducha:'<path d="M5 20V8a4 4 0 0 1 8 0M10 11h6M11 14l-1 2M14 14v2M17 14l1 2"/>',
+butaca:'<path d="M6 20v-6h12v6M6 14V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v7M4 12h2M18 12h2"/>',
+dorm:'<path d="M4 20V5h16v15M4 13h16M8 9h3"/>',
+basura:'<path d="M5 7h14l-1 13H6zM9 7V4h6v3"/>',
+mesa:'<path d="M4 9h16M7 9v10M17 9v10"/>',
+camilla:'<path d="M3 13h18M5 13v5M19 13v5M7 10h7"/>',
+lav:'<path d="M4 11h16a8 4 0 0 1-16 0zM12 6v5"/>'};
+const ic=k=>`<svg viewBox="0 0 24 24">${ICON[k]}</svg>`;
+const icons=(n,k)=>n<=5?Array(n).fill(ic(k)).join(''):ic(k)+`×${n}`;
+const bars=(rows,unit,cap,max)=>{const m=max||Math.max(...rows.map(r=>r[1]));return `<div class="hg">${cap?`<div class="cap">${cap}</div>`:''}<div class="bars">${rows.map(r=>`<div class="br"><span class="bl">${r[0]}</span><span class="bt"><i style="width:${Math.max(3,r[1]/m*100)}%"></i></span><b>${r[2]||(fmt(r[1])+' '+unit)}</b></div>`).join('')}</div></div>`};
+const bars2=(rows,l1,l2,unit)=>{const m=Math.max(...rows.flatMap(r=>[r[1],r[2]||0]));return `<div class="hg"><div class="bars">${rows.map(r=>`<div class="br"><span class="bl">${r[0]}</span><span class="bt" style="display:grid;gap:2px;height:auto;border:0;background:none"><i style="width:${r[1]/m*100}%;height:9px;border-radius:3px"></i>${r[2]?`<i class="r2" style="width:${r[2]/m*100}%;height:9px;border-radius:3px"></i>`:''}</span><b>${r[1]}${r[2]?' · '+r[2]:''} ${unit}</b></div>`).join('')}</div><div class="lg"><span><i style="background:var(--blue);opacity:.75"></i>${l1}</span><span><i style="background:var(--red);opacity:.55"></i>${l2}</span></div></div>`};
+const ratio=rows=>`<div class="hg"><div class="ratio">${rows.map(r=>`<div class="rr"><span class="ic">${icons(r[0],r[1])}</span><span class="eq">→</span><span class="ic o">${icons(r[2],r[3])}</span><small>${r[4]}</small></div>`).join('')}</div></div>`;
+const tiles=rows=>`<div class="hg"><div class="tiles">${rows.map(r=>`<div class="tl"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div></div>`;
+const checks=rows=>`<div class="hg"><ul class="checks">${rows.map(r=>`<li class="${r[0]===false?'x':r[0]==='i'?'i':''}">${r[1]}</li>`).join('')}</ul></div>`;
+
+/* columnas de altura con figura humana */
+const cols=(list,o={})=>{const k=o.k||60,yf=222,x0=78,n=list.length,gap=10,w=(420-x0-8)/n-gap;let b=person(38,yf,k)+P(`M8 ${yf}H414`,'gr');
+ list.forEach(([name,v],i)=>{const x=x0+i*(w+gap),y=yf-v*k;b+=R(x,y,w,v*k,'z')+P(`M${x} ${y}H${x+w}`,'b')+T(x+w/2,y-6,fmt(v));name.split('|').forEach((s,j)=>b+=T(x+w/2,yf+16+j*13,s,'n'))});
+ (o.lines||[]).forEach(([v,s])=>{b+=P(`M70 ${yf-v*k}H414`,'g')+T(412,yf-v*k-4,s,'n','end')});
+ return S(b,'Corte · altura libre de piso a techo')};
+
+/* fila de puertas en planta */
+const doorsRow=(list,lab='Planta · ancho libre del vano')=>{const tot=list.reduce((s,d)=>s+d[0],0),n=list.length,k=Math.min(105,(392-28*n-10*(n-1))/tot);let x=24,b='';const y=150;
+ list.forEach(([w,name])=>{const W=w*k;b+=P(`M${x-14} ${y}H${x}M${x+W} ${y}H${x+W+14}`,'gr')+door(x,y,W,'u')+cH(x,x+W,y+18,fmt(w),true);name.split('|').forEach((s,j)=>b+=T(x+W/2,y+52+j*14,s,'n'));x+=W+38});
+ return S(b,lab)};
+
+/* rampa en corte */
+const rampa=(o)=>{let b=P('M10 226H410','gr')+P('M60 226L300 150H400V226Z','w')+P('M60 226L300 150V226Z','z');
+ b+=P('M60 226V40','g')+P('M300 150V40','g')+P('M400 150V40','g')+cH(60,300,46,o.len)+cH(300,400,46,o.land);
+ b+=cV(410,226,150,'Δh','end');
+ if(o.rails){b+=P('M60 171L300 95H400','b')+P('M60 192L300 116H400','bd')+T(404,88,'pasamanos 0.85–0.90','n','end')}
+ o.pct.forEach((s,i)=>b+=T(250,198+i*17,s,'t'));
+ return S(b,'Corte longitudinal')};
+
+/* escalera en corte */
+const escal=(o)=>{const x0=90,yf=236,cp=o.cp||32,p=o.p||44,n=5;let b=P(steps(x0,yf,cp,p,n))+P(`M${x0+n*p} ${yf-n*cp}H410`,'gr')+P(`M10 236H${x0}`,'gr');
+ b+=cV(78,yf,yf-cp,o.cpT,'end');const tx=x0+p,ty=yf-2*cp;b+=cH(tx,tx+p,ty-10,'')+T(tx+p-4,ty-18,o.pT,'t','end');
+ if(o.rail)b+=P(`M${x0} ${yf-cp-78}L${x0+(n-1)*p} ${yf-n*cp-78}`,'b');
+ (o.notes||[]).forEach((s,i)=>b+=T(318,yf-n*cp+36+i*16,s,i%2?'n':'nk','start'));
+ return S(b,'Corte · gradas')};
+/* ruta de evacuación */
+const ruta=(o)=>{let b=R(20,40,250,180,'z')+P('M20 40H270V172M270 214V220H20Z','w1');
+ b+=C(48,68,7,'red')+T(60,62,o.from||'punto más alejado','n','start')+P('M48 68H236V196','bd')+arrow(236,206,'d');
+ b+=R(266,172,10,42,'zr')+T(271,238,o.to||'salida segura','n');
+ o.tiles.forEach(([v,s],i)=>{b+=T(345,95+i*70,v,'tb')+T(345,116+i*70,s,'n')});
+ return S(b,'Planta · recorrido real')};
+
+/* ================= DIAGRAMAS ================= */
+const D={
+alt010:()=>cols([['Vivienda',2.30],['Oficinas|hospedaje',2.40],['Educación|comunales',2.50],['Salud',2.70],['Comercio|recreación',3.00]],{lines:[[2.10,'vigas ≥ 2.10']]}),
+escalera:()=>escal({cpT:'≤ 0.18',pT:'paso ≥ 0.25*',rail:true,notes:['máx. 17 pasos','entre descansos','descanso ≥ 0.90 m','en escalera lineal','* 0.28 · 0.30','según el uso']}),
+escProt:()=>{let b=R(10,120,100,110,'z')+T(60,214,'pasadizo','n')+R(110,110,90,120)+R(200,40,200,175);
+ for(let i=0;i<10;i++)b+=P(`M215 ${95+i*12}H295M305 ${95+i*12}H385`,'w1');b+=P('M215 90H385','w1')+T(255,70,'sube','n')+T(345,70,'baja','n');
+ b+=R(106,150,8,45,'z')+R(196,150,8,45,'z')+P('M110 150L150 155','b')+P('M200 150L240 155','b');
+ b+=cV(124,150,195,'1.00')+T(155,130,'vestíbulo','n')+T(155,144,'previo','n')+cH(215,295,228,'≥ 1.20',true);
+ b+=R(196,62,8,8,'zr')+T(190,70,'pase 0.20','n','end')+P('M30 172H100','bd')+arrow(108,172,'r');
+ return S(b,'Planta · escalera protegida con vestíbulo (B1)')},
+tiposEsc:()=>{const L=[['B1','vestíbulo','previo','ventilado'],['B2','presurizada','no en','vivienda'],['B3','abierta','≥ 1.50 m²','al exterior'],['B4','cerrada','≤ 15 m','+ rociadores'],['B5','mixta','B4 sótanos','B1/B2 arriba']];let b='';
+ L.forEach((l,i)=>{const x=12+i*81;b+=R(x,40,73,180,i==2?'zl':'z',8)+T(x+36,82,l[0],'tb')+T(x+36,122,l[1],'nk')+T(x+36,150,l[2],'n')+T(x+36,166,l[3],'n')});
+ return S(b,'Tipos de escalera protegida')},
+nEsc:()=>{let b=R(20,60,380,140,'z')+P('M20 60H400V200H20Z','w1')+R(30,70,52,52,'w')+R(338,138,52,52,'w');for(let i=0;i<5;i++)b+=P(`M${36+i*10} 74V118M${344+i*10} 142V186`,'w1');
+ b+=P('M210 130H82M210 130V164H338','bd')+C(210,130,6,'red')+T(56,140,'esc. 1','n')+T(364,132,'esc. 2','n')+T(210,48,'en rutas opuestas de evacuación','n');
+ b+=cH(56,364,226,'separación ≥ 1/3 del recorrido máximo',true);return S(b,'Planta · dos o más escaleras')},
+pasajes010:()=>bars([['Interior de vivienda',0.90],['Acceso hasta 2 viviendas',1.00],['Acceso hasta 4 viviendas',1.20],['Oficinas: áreas de trabajo',0.90],['Pasajes de servicio',0.90],['Hospedaje',1.20],['Comercio, entre góndolas',1.20],['Locales educativos',1.20],['Locales de salud',1.80]],'m','Ancho mínimo entre muros'),
+evac:()=>ruta({tiles:[['≤ 45 m','sin rociadores'],['≤ 60 m','con rociadores']]}),
+rampa010:()=>rampa({pct:['≤ 12%','ancho ≥ 1.00 m'],len:'largo = Δh ÷ 0.12',land:''}),
+baranda:()=>{let b=R(20,150,210,14)+P('M230 164V240','w1')+P('M230 240H410','gr')+person(110,150,75)+P('M226 150V75','b')+C(226,75,4,'bl');
+ b+=cV(242,150,75,'≥ 1.00')+T(250,52,'1.10 si la caída es ≥ 11 m','n','start')+T(250,68,'y en azoteas','n','start');
+ b+=C(300,128,6,'zr')+T(312,133,'Ø 0.15 no pasa','n','start')+cV(402,164,240,'> 1.00 m','end')+T(395,232,'exige baranda','n','end');
+ return S(b,'Corte · borde de balcón o terraza')},
+puertasEvac:()=>{let b=R(10,80,400,100,'z')+P('M10 80H120M180 80H410M10 180H260M320 180H410','gr')+door(120,80,60,'d')+door(260,180,60,'u');
+ b+=P('M30 130H380','bd')+arrow(392,130,'r')+T(398,74,'ancho por cálculo','n','end');
+ b+=T(14,62,'más de 50 personas: abre hacia la evacuación','n','start')+T(14,206,'puertas enfrentadas: giro 180°, sin invadir > 50%','n','start')+T(14,224,'corredizas: hasta 10 personas · vano ≥ 2.10 m alto','n','start');
+ return S(b,'Planta · pasaje de evacuación')},
+volado:()=>{let b=P('M10 225H410','gr')+R(40,40,140,185)+P('M40 88H180M40 133H180M40 178H180','w1')+R(180,125,20,8,'w')+R(180,62,32,8,'zl');
+ b+=P('M340 30V235','g')+T(346,44,'límite de','n','start')+T(346,58,'propiedad','n','start')+T(260,244,'retiro frontal','n');
+ b+=cH(180,200,114,'')+T(206,118,'0.50','t','start')+cH(180,212,52,'')+T(218,56,'0.80 balcón','t','start')+cV(260,225,133,'≥ 2.30');
+ return S(b,'Corte · volado sobre retiro')},
+azotea:(nb)=>()=>{const k=45,y=150,hn=(nb=='2.10'?2.1:1.8)*k;let b=R(20,y,320,14)+P(`M20 ${y+14}V240M340 ${y+14}V240`,'w1')+R(60,y-90,112,90,'z')+P(`M60 ${y-90}H172V${y}`,'b')+T(116,y-40,'techado','nk')+T(116,y-24,'≤ 50%','nk');
+ b+=P(`M336 ${y}V${y-1.1*k}`,'b')+cV(352,y,y-1.1*k,'≥ 1.10','start')+P(`M24 ${y}V${y-hn}`,'b')+T(30,y-hn-8,nb+' hacia vecinos','t','start');
+ b+=cH(224,336,y-8,'')+T(280,y-16,'≥ 2.50 retranque','t')+person(200,y,45)+T(180,246,'parapeto en fachada ≥ 1.10 · techado se retira 2.50 m','n');return S(b,'Corte · azotea')},
+ochavo:()=>{let b=R(0,200,420,60,'z')+R(0,0,60,200,'z')+P('M60 30H400V200H150L60 110Z','w')+P('M60 110V200H150','g');
+ b+=P('M60 110L150 200','c')+T(100,182,'≥ 3.00','t','end')+T(240,234,'vía','n')+T(30,90,'vía','n')+T(230,90,'lote en esquina','nk')+T(230,110,'ochavo libre hasta 2.30 m de alto','n');
+ return S(b,'Planta · esquina')},
+emerg:()=>{let b=R(0,214,420,46,'z')+T(370,244,'vía pública','n')+R(140,30,150,60)+T(215,64,'edificio más alejado','nk')+P('M215 90V214','bd')+arrow(215,214,'d');
+ b+=cV(240,90,214,'≤ 25.00 m')+car(40,222,90,30)+T(85,212,'bomberos','n')+T(340,130,'con zona de','n')+T(340,146,'maniobra','n');return S(b,'Planta · conjunto de edificios')},
+altPisos:()=>{let b=P('M10 230H410','gr')+R(50,50,120,180)+P('M50 170H170M50 110H170','w1')+R(240,70,120,160)+P('M240 150H360','w1');
+ b+=cV(36,230,170,'3.00','end')+cV(374,230,150,'4.00')+T(110,246,'residencial','n')+T(300,246,'comercio, oficinas…','n');
+ return S(b,'Corte · altura máxima de cada piso')},
+retiro:()=>{let b=P('M10 200H120','gr')+P('M120 200H270','w1')+R(270,60,130,140)+P('M120 30V230','g')+T(126,44,'límite de propiedad','n','start');
+ b+=P('M120 125H270','c')+T(195,118,'≤ 1.50 sobre vereda','t')+R(136,156,60,44,'zl')+T(166,182,'cisterna','n')+R(204,150,56,50,'zl')+T(232,180,'caseta','n')+cV(110,200,125,'1.50','end')+T(60,218,'vereda','n')+T(195,218,'retiro frontal','n');
+ return S(b,'Corte · retiro frontal')},
+estac:(a,ind,aisle,lab)=>()=>{const k=20,A=a*k,I=ind*k,L=100,Y=aisle*k;let b=P('M20 20H400','gr')+R(20,120,380,Math.min(Y,124),'z');
+ for(let i=0;i<=3;i++)b+=P(`M${30+i*A} 20V120`,'w1');for(let i=0;i<3;i++)b+=car(30+i*A+(A-36)/2,26,36,88);
+ b+=P(`M250 20V120M${250+I} 20V120`,'gr')+car(250+(I-36)/2,26,36,88);
+ b+=cH(30,30+A,136,fmt(a))+cH(250,250+I,136,fmt(ind))+cV(225,20,120,'5.00','end')+cV(225,120,240,fmt(aisle),'end');
+ b+=T(30+1.5*A,162,'3 o más contiguos','n')+T(250+I/2,162,'individual','n')+T(330,206,'pasillo entre filas','n')+T(330,222,'altura libre ≥ 2.10','n');
+ return S(`<g transform="translate(0,14)">${b}</g>`,'Planta · '+lab)},
+accVeh:()=>{let b=P('M10 150H80L170 158L390 236H410','gr')+P('M80 20V250','g')+T(86,32,'límite de propiedad','n','start');
+ b+=cH(80,170,136,'3.00 a ≤ 6%')+T(300,186,'≤ 15%','t')+T(40,140,'vereda','n')+T(300,80,'superficie rugosa o bruñada','n')+T(300,96,'radio de giro 5.00 m al eje','n');
+ return S(b,'Corte · rampa vehicular')},
+bici:()=>{const k=55;let b='';for(let i=0;i<4;i++){b+=R(30+i*41,40,41,110,'z')+P(`M${30+i*41} 40V150`,'w1')+C(50+i*41,62,8,'w1')+C(50+i*41,128,8,'w1')+P(`M${50+i*41} 70V120`,'w1')}
+ b+=R(240,40,82,137,'z')+P('M240 40H322V177H240Z','w1')+R(272,58,18,100,'car',6)+cH(30,71,166,'0.75',true)+cV(200,40,150,'2.00','start')+cH(240,322,196,'1.50',true)+cV(336,40,177,'2.50');
+ b+=T(112,214,'bicicletas','n')+T(281,236,'motos','n');return S(b,'Planta · módulos')},
+ducto:()=>{let b=R(185,115,50,50,'zr')+T(210,145,'ducto','n');[[60,100],[260,100],[160,30]].forEach(([x,y],i)=>{b+=R(x,y,i==2?100:100,i==2?80:80,'w1')+T(x+50,y+44,'baño','n')});
+ b+=P('M160 140H185M260 140H235M210 110V115','b')+T(210,206,'0.036 m² por inodoro y por piso','t')+T(210,226,'mínimo 0.24 m²','n')+T(210,244,'> 15 m de alto: extracción mecánica o eólica','n');return S(b,'Planta · ducto de ventilación')},
+basura:()=>{const k=110;let b=P('M10 230H410','gr')+R(150,20,90,210,'w1')+R(173,98,44,44,'zr')+person(80,230,k*.95);
+ b+=cV(140,230,142,'0.80','end')+cH(173,217,88,'0.40')+R(300,110,55,55,'z')+P('M300 110H355V165H300Z','w1')+cH(300,355,100,'0.50')+cV(368,110,165,'0.50')+T(328,186,'sección del ducto','n')+T(195,250,'boca de recepción','n');
+ return S(b,'Elevación · ducto de basura')},
+ascObl:(lab2)=>()=>{let b=P('M10 230H410','gr')+R(160,26,140,204);for(let y=200;y>30;y-=30)b+=P(`M160 ${y}H300`,'w1');b+=R(214,26,30,204,'z')+P('M150 86H310','c')+cV(140,230,86,'12.00 m','end');
+ b+=T(308,74,'nivel común','nk','start')+T(308,90,'> 12 m','t','start')+T(308,108,'→ ascensor','n','start')+T(308,124,'obligatorio','n','start')+T(229,248,'ascensor','n');if(lab2)b+=T(80,40,lab2,'n');return S(b,'Corte · edificio')},
+ss50:()=>ruta({tiles:[['≤ 50 m','hasta el SS.HH. común']],to:'SS.HH.'}),
+residuos:()=>ratio([[1,'pers',1,'basura','4 litros (0.004 m³) por habitante y por día · uso residencial'],[1,'casa',1,'basura','usos no residenciales: 0.004 m³ por m² techado (sin estacionamientos)']]),
+vent010:()=>tiles([['1 vano','al exterior en todo ambiente (A.010 Art. 38)'],['> 50%','abierto a los lados si se techa el pozo de luz'],['2%','del área en rejillas de emergencia si el A/A es hermético'],['24 °C ± 2','temperatura del aire acondicionado · HR 50% ± 5']]),
+/* A.020 */
+areaViv:()=>{const k=24,L=[[16,'uso colectivo','sin ampliación'],[25,'módulo básico','ampliable'],[40,'departamento','grupo familiar']];let x=12,b='';
+ L.forEach(([a,s1,s2])=>{const s=Math.sqrt(a)*k;b+=R(x,200-s,s,s,'z')+P(`M${x} ${200-s}h${s}v${s}h${-s}z`,'b')+T(x+s/2,200-s/2+6,a+' m²','tb')+T(x+s/2,220,s1,'nk')+T(x+s/2,236,s2,'n');x+=s+16});
+ b+=P('M340 40h24','c')+T(352,34,'1 m','n');return S(b,'Áreas techadas mínimas a escala')},
+densidad:()=>ratio([[1,'dorm',2,'pers','vivienda de 1 dormitorio'],[2,'dorm',3,'pers','2 dormitorios'],[3,'dorm',4,'pers','3 dormitorios · +1 persona por cada dormitorio adicional'],[1,'dorm',1,'pers','vivienda de uso colectivo']]),
+altViv:()=>{const k=70,yf=230;let b=P('M10 230H410','gr')+P(`M30 ${yf}V${yf-1.8*k}L170 ${yf-2.75*k}V${yf}`,'w1')+R(170,yf-2.3*k,130,2.3*k,'z')+P(`M170 ${yf-2.3*k}H300`,'b')+R(300,yf-2.1*k,100,2.1*k,'z')+P(`M300 ${yf-2.1*k}H400`,'b');
+ b+=P(`M30 ${yf-1.8*k}L170 ${yf-2.75*k}`,'b')+cV(44,yf,yf-1.8*k,'≥ 1.80')+T(100,216,'techo inclinado','n')+person(205,yf,k)+cV(282,yf,yf-2.3*k,'2.30','end')+cV(386,yf,yf-2.1*k,'2.10','end')+T(350,216,'baño','n');
+ return S(b,'Corte · vivienda')},
+puertasViv:()=>doorsRow([[0.70,'baños'],[0.80,'dormir, estar,|comer'],[0.90,'acceso a la|vivienda'],[1.20,'ingreso|multifamiliar']]),
+ventana:()=>{const k=80;let b=P('M10 230H410','gr')+R(40,30,340,200,'w1')+R(150,60,140,90,'z')+P('M150 60H290V150H150Z','b')+P('M262 60V150','w1')+person(90,230,k);
+ b+=cV(310,230,150,'≥ 1.00')+T(210,48,'vanos ≥ 10% del área del ambiente','n')+T(205,110,'abre ≥ 5%','nk')+T(220,196,'si el alféizar es menor:','n')+T(220,212,'vidrio fijo o baranda (Ø 0.15)','n');
+ return S(b,'Elevación interior · ventana')},
+pozoUni:()=>{let b=R(150,90,120,110,'z')+R(150,30,120,60)+R(270,90,100,110)+P('M150 90H270V200H150Z','w1')+P('M180 90H240','win')+P('M270 120V170','win');
+ b+=T(210,64,'dormitorio, sala,','n')+T(210,78,'comedor','n')+T(320,150,'cocina','n')+cV(196,90,200,'≥ 2.00')+cH(150,270,212,'≥ 1.80',true)+T(80,140,'pozo de luz','nk')+T(80,156,'unifamiliar,','n')+T(80,172,'quinta, taller','n');
+ return S(b,'Planta · pozo de luz')},
+pozoMulti:()=>{let b=P('M10 230H410','gr')+R(70,40,100,190,'w1')+R(215,40,60,190,'w1')+R(170,40,45,190,'z')+P('M170 135H215','g');for(let y=60;y<225;y+=30)b+=P(`M164 ${y}V${y+14}`,'win');
+ b+=cH(170,215,30,'')+T(222,34,'d','t','start')+cV(55,230,40,'36 m','end')+T(285,84,'18 – 36 m → 15%','nk','start')+T(285,104,'+ 2.70 m','n','start')+T(285,144,'d = 8.10 m','t','start')+T(285,184,'0 – 18 m → 30%','nk','start')+T(285,204,'= 5.40 m','n','start')+T(410,252,'mín. 2.10 m · ejemplo tipo A, 1 o 2 lados','n','end');
+ return S(b,'Corte · pozo de luz multifamiliar')},
+sepConj:()=>{let b=P('M10 230H410','gr')+R(40,50,100,180)+R(250,100,110,130)+P('M140 150H250','bd');for(let y=70;y<230;y+=36)b+=P(`M136 ${y}V${y+16}`,'win');
+ b+=cH(140,250,200,'≥ 30% H')+cV(376,230,100,'H')+T(150,44,'A: 30% · mín. 5 m · máx. 20 m','n','start')+T(150,62,'B: 25% · mín. 4 m · máx. 15 m','n','start');return S(b,'Corte · conjunto residencial')},
+escViv:()=>{const cx=100,cy=135;let b=C(cx,cy,82,'z')+C(cx,cy,82,'w1').replace('class="w1"','class="w1" style="fill:none"')+C(cx,cy,8,'w');
+ for(let a=0;a<360;a+=30){const r=a*Math.PI/180;b+=P(`M${cx+8*Math.cos(r)} ${cy+8*Math.sin(r)}L${cx+82*Math.cos(r)} ${cy+82*Math.sin(r)}`,'w1')}
+ b+=`<circle cx="${cx}" cy="${cy}" r="40" class="g"/>`+P(`M${cx+40} ${cy}A40 40 0 0 1 ${cx+40*Math.cos(Math.PI/6)} ${cy+40*Math.sin(Math.PI/6)}`,'c').replace('class="c"','class="c" style="stroke-width:4"')+P(`M${cx} ${cy}H${cx+40}`,'c')+T(cx+20,cy+18,'0.50','t')+T(cx,240,'paso ≥ 0.25 a 0.50 m del eje','t');
+ const L=[[0.80,'un lado abierto'],[0.90,'interior de vivienda'],[1.00,'exterior bifamiliar'],[1.20,'multifamiliar']];L.forEach(([w,s],i)=>{const y=50+i*48;b+=R(214,y,w*130,16,'z')+P(`M214 ${y}h${w*130}`,'b')+T(214,y-5,s,'n','start')+T(220+w*130,y+13,fmt(w),'t','start')});
+ return S(b,'Planta · caracol y anchos')},
+pasajesViv:()=>bars([['Interior de la vivienda',0.90],['Acceso hasta 2 viviendas',1.00],['Acceso hasta 4 viviendas',1.20],['Áreas comunes de acceso',1.20]],'m','Ancho mínimo entre paramentos'),
+estViv:()=>ratio([[3,'casa',1,'auto','1 estacionamiento cada 3 viviendas'],[5,'dorm',1,'auto','1 cada 5 viviendas de uso colectivo'],[3,'casa',1,'bici','1 para bicicleta cada 3 viviendas']]),
+ssViv:()=>checks([['i','Vivienda hasta 25 m²: 1 inodoro, 1 ducha y 1 lavadero'],['i','Más de 25 m²: 1 inodoro, 1 lavatorio, 1 ducha y 1 lavadero'],[true,'Válvula de control y sumidero en todo ambiente con aparato sanitario'],[true,'Montantes de desagüe en ductos exclusivos, de ventilación o en muros']]),
+pciViv:()=>checks([['i','Multifamiliar o conjunto de más de 5 niveles: red de agua contra incendios'],['i','Más de 5 niveles: extintores portátiles'],['i','Más de 5 niveles: detección y alarma de incendios'],['i','De 6 a 10 niveles: puede ser montante seca Ø 100 mm con salidas de 65 mm en cada nivel']]),
+/* A.030 */
+hotel:()=>bars2([['5 estrellas',13,18],['4 estrellas',12,16],['3 estrellas',11,14],['2 estrellas',9,12],['1 estrella',8,11]],'habitación simple','habitación doble','m²'),
+aforoHosp:()=>bars([['Apart-hotel 4 y 5★',20],['Hotel 4 y 5★',18],['Apart-hotel 3★',17],['Hotel 2 y 3★',15],['Hotel 1★',12],['Hostal 1 a 3★',12],['Otros hospedajes',12],['Albergue',4]],'m²','m² por persona · a más m², menos ocupantes'),
+banoHosp:()=>{let b=R(60,40,240,180,'w1')+R(60,92,80,50,'z')+R(150,70,80,60,'z')+R(220,140,80,80,'zl');
+ b+=R(63,42,30,12,'w')+`<ellipse cx="78" cy="72" rx="14" ry="20" class="w"/>`+P('M78 92V142','g')+R(165,40,50,28,'w',6)+P('M190 70V130','g');
+ b+=T(100,124,'0.50','t')+T(190,108,'0.60','t')+T(260,178,'ducha','n')+T(260,194,'≥ 0.64 m²','t')+cH(60,100,246,'0.40')+cH(150,190,246,'0.40')+T(340,80,'inodoro','nk','start')+T(340,96,'libre al frente','n','start')+T(340,130,'lavatorio','nk','start')+T(340,146,'libre al frente','n','start');
+ return S(b,'Planta · baño de hospedaje')},
+pozoHosp:()=>{let b=P('M10 230H410','gr')+R(60,50,110,180,'w1')+R(230,90,110,140,'w1')+R(170,50,60,180,'z');for(let y=66;y<220;y+=34)b+=P(`M164 ${y}V${y+16}`,'win');
+ b+=cH(170,230,42,'')+T(240,46,'≥ H/4 · mín. 2.20','t','start')+cV(354,220,90,'H')+T(405,252,'H desde 1.00 m sobre el piso más bajo','n','end');return S(b,'Corte · pozo de iluminación')},
+/* A.040 */
+aforoEdu:()=>bars([['Salas de usos múltiples',1.0],['Aulas',1.5],['Bibliotecas',2.0],['Talleres y laboratorios',3.0],['Oficinas',9.5]],'m²','m² por persona · auditorios según el número de asientos'),
+aula:()=>{let b=R(30,50,270,150,'z')+P('M30 50H230M270 50H300V200H90M50 200H30Z','gr')+door(230,50,40,'u')+door(50,200,40,'d');
+ for(let r=0;r<3;r++)for(let c=0;c<4;c++)b+=R(80+c*50,78+r*40,32,18,'w1',3);
+ b+=P('M30 200L300 50','g')+T(278,34,'1.00','t','start');['más de 50','personas:','2 puertas a','≥ 1/3 de la','diagonal','abren 180°'].forEach((t,i)=>b+=T(312,80+i*20,t,i==3?'t':'n','start'));return S(b,'Planta · aula')},
+escEdu:()=>{const x0=150,yf=232,cp=20,p=34,n=6;let b=P(steps(x0,yf,cp,p,n))+P('M10 232H150','gr')+P(`M${x0+n*p} ${yf-n*cp}H410`,'gr');
+ b+=P(`M${x0} ${yf-cp-94}L${x0+(n-1)*p} ${yf-n*cp-94}`,'b')+P(`M${x0} ${yf-cp-58}L${x0+(n-1)*p} ${yf-n*cp-58}`,'bd')+person(60,232,110*.7)+person(112,232,110);
+ b+=P('M200 206h18','b')+T(224,210,'pasamanos','nk','start')+P('M200 224h18','bd')+T(224,228,'adicional 0.45–0.60','t','start');return S(b,'Corte · escalera escolar')},
+ssEdu:()=>ratio([[25,'pers',1,'wc','Inicial: 1 inodoro, 1 lavatorio y 1 urinario cada 25 niños'],[60,'pers',1,'wc','Primaria, secundaria y superior: 1 inodoro cada 60 hombres'],[30,'pers',1,'wc','1 inodoro cada 30 mujeres · 1 lavatorio cada 30']]),
+unaEsc:()=>checks([[true,'No más de 3 pisos con actividades comunes'],[true,'Hasta 100 evacuantes por piso'],[true,'Cada aula con salida directa al exterior abrible desde adentro: ≥ 0.60 × 0.90 m, a ≤ 1.10 m del piso'],[true,'Recorrido ≤ 45 m sin rociadores o ≤ 60 m con rociadores']]),
+/* A.050 */
+aforoSalud:()=>bars([['Salas de espera',0.8],['Servicios ambulatorios y diagnóstico',6],['Sector de habitaciones',8],['Servicios auxiliares',8],['Oficinas administrativas',10],['Tratamiento de internos',20],['Depósitos y almacenes',30]],'m²','m² por persona'),
+pasajesSalud:()=>bars([['Pacientes ambulatorios',2.20],['Dentro de una unidad',1.80],['Escalera de uso general',1.80],['Rampa para pacientes',1.80],['Escalera de servicio y emergencia',1.50],['Rampa de servicio',1.50],['Corredores de personal o carga',1.20]],'m','Ancho mínimo'),
+escSalud:()=>escal({cp:26,p:45,cpT:'0.16–0.17',pT:'paso 0.28–0.30',rail:true,notes:['ancho 1.80 m','uso general','1.50 m servicio','y emergencia','≤ 25 m desde','el último cuarto']}),
+estSalud:()=>ratio([[1,'cama',1,'auto','1 estacionamiento por cada cama hospitalaria'],[100,'auto',5,'silla','mínimo 5% para personas con discapacidad, junto al ingreso']]),
+altSalud:()=>cols([['Puesto de salud|A.050',2.60],['Salud en general|A.010 2021',2.70]],{lines:[[2.10,'vigas ≥ 2.10']]}),
+/* A.060 */
+altInd:()=>{const k=55;let b=P('M10 230H410','gr')+P('M40 65H380M40 65L210 25L380 65','b');for(let i=1;i<8;i++){const x=40+i*42.5,yt=x<210?65-(x-40)*40/170:25+(x-210)*40/170;b+=P(`M${x} 65L${x} ${yt}`,'w1')}
+ b+=P('M40 65V230M380 65V230','w1')+person(120,230,k)+cV(360,230,65,'≥ 3.00','end')+T(250,150,'al punto más bajo','n')+T(250,166,'de la estructura','n');return S(b,'Corte · nave industrial')},
+ssInd:()=>ratio([[10,'pers',1,'ducha','1 ducha cada 10 trabajadores por turno'],[1,'pers',1,'dorm','1.50 m² de vestuario por trabajador por turno'],[15,'pers',1,'wc','hasta 15 personas: 1 inodoro, 1 lavatorio, 1 urinario (H) · SS.HH. a ≤ 30 m']]),
+luxInd:()=>bars([['Producción',300,'300 lux'],['Oficinas de planta',250,'250 lux'],['Comedor y cocina',220,'220 lux'],['Pasadizos',100,'100 lux'],['Servicios higiénicos',75,'75 lux'],['Depósitos',50,'50 lux']],'lux','Iluminación recomendable en el plano de trabajo'),
+/* A.070 */
+aforoCom:()=>bars([['Tienda en 1er piso',2.8],['Tienda en 2do piso',5.6],['Tienda de 2 niveles interconectada',3.7],['Restaurante: área de mesas',1.5],['Restaurante: cocina',9.3],['Banco',5.0],['Salas de juegos, diversión',4.0],['Spa, sauna',3.4],['Barbería, salón',2.4],['Gimnasio con máquinas',4.6],['Gimnasio sin máquinas',1.4],['Tienda por departamentos',3.0],['Supermercado',2.5],['Mejoramiento del hogar',3.0],['Mercado mayorista',5.0],['Mercado minorista',2.0],['Galería comercial o ferial',2.0],['Estacionamiento (local)',27.5],['Depósitos y almacenes',27.9]],'m²','m² de área de venta por persona'),
+altCom:()=>cols([['Área de venta',3.00],['Servicios|SS.HH., cajas',2.40],['Fondo de viga|y dintel',2.10]]),
+vanosCom:()=>doorsRow([[0.80,'SS.HH.'],[0.90,'interiores'],[0.90,'SS.HH.|accesible'],[1.00,'ingreso|principal']]),
+pasajesCom:()=>bars([['Entre góndolas bajas (1.20 m)',0.90],['Entre góndolas de consumo cotidiano',1.20],['Pasaje secundario en galería o centro comercial',2.40],['Pasaje principal en galería o centro comercial',3.00]],'m','Ancho mínimo'),
+/* A.080 */
+ofi:()=>tiles([['9.5 m²','por persona para calcular el aforo'],['2.40 m','altura libre de piso a cielo raso'],['> 10%','del área en vanos que abren, si ventila natural'],['≤ 40 m','del puesto más alejado al SS.HH., máx. 1 piso de diferencia']]),
+puertasOfi:()=>doorsRow([[0.80,'servicios|higiénicos'],[0.90,'dependencias|interiores'],[1.00,'ingreso|principal']]),
+ssOfi:()=>bars([['1 a 6 empleados',1,'1 L · 1 u · 1 I mixto'],['7 a 20',2,'1L 1u 1I H + 1L 1I M'],['21 a 60',4,'2L 2u 2I H + 2L 2I M'],['61 a 150',6,'3L 3u 3I H + 3L 3I M'],['cada 60 más',2,'+1L 1u 1I H + 1L 1I M']],'','L lavatorio · u urinario · I inodoro'),
+luxOfi:()=>bars([['Áreas de trabajo',250,'250 lux'],['Vestíbulos',150,'150 lux'],['Circulaciones',100,'100 lux'],['Ascensores',100,'100 lux'],['Servicios higiénicos',75,'75 lux'],['Estacionamientos',30,'30 lux']],'lux','Iluminación artificial recomendable'),
+/* A.090 */
+aforoComu:()=>bars([['Espectadores de pie',0.25],['Ambientes de reunión',1.0],['Recintos de culto',1.0],['Salas de exposición',3.0],['Bibliotecas: lectura',4.5],['Asilos y orfanatos',6.0],['Oficinas administrativas',10],['Bibliotecas: área de libros',10],['Estacionamientos',16]],'m²','m² por persona'),
+escComu:()=>tiles([['3+ pisos','y plantas > 500 m²: escalera de emergencia adicional'],['4+ pisos','ascensores de pasajeros'],['> 10%','del área en vanos que abren'],['≤ 30 m','al servicio higiénico']]),
+estComu:()=>ratio([[6,'pers',1,'auto','1 estacionamiento cada 6 personas del personal'],[10,'pers',1,'auto','1 cada 10 personas del público'],[15,'butaca',1,'auto','locales de asientos fijos: 1 cada 15 asientos']]),
+/* A.100 */
+aforoRec:()=>bars([['Butacas en graderías deportivas',0.5],['Butacas de teatro, cine, conciertos',0.7],['Discotecas y salas de baile',1.0],['Casinos',2.0],['Vestuarios y camerinos',3.0],['Piscinas techadas',4.5],['Administración',10],['Depósitos',40]],'m²','m² por persona'),
+butacas:()=>{let b='';[48,133,218].forEach(y=>{for(let i=0;i<5;i++)b+=R(60+i*60,y,52,36,'z',4)+P(`M${60+i*60} ${y}h52`,'b')});
+ b+=cV(384,48,133,'0.90')+cH(60,120,40,'0.60')+T(210,112,'con butacas de 0.70 a ejes: 1.00 m entre filas','n')+T(210,198,'última fila a ≤ 30 m de la boca del escenario','n');return S(b,'Planta · filas de butacas')},
+estadio:()=>tiles([['1.20 m','pasaje transversal cada 20 filas'],['0.30 m','paso mínimo de escaleras públicas'],['× 0.60','ancho de tramos y bocas de salida'],['> 2.40 m','tramo con pasamano central'],['28 · 26 · 24','asientos máx. entre pasajes según butaca'],['0.13 m','entre parantes de barandas']]),
+auxRec:()=>ratio([[2500,'pers',1,'camilla','estadios: 1 camilla cada 2,500 espectadores'],[1000,'pers',1,'camilla','coliseos cerrados: 1 cada 1,000'],[500,'pers',1,'camilla','espectáculos no deportivos: 1 espacio cada 500'],[50,'pers',1,'camilla','gimnasios y prácticas: 1 cada 50']]),
+term:()=>tiles([['3.00 m','altura libre en ambientes de espera'],['1.20 m','pasajes interiores de uso público'],['1.80 m','ancho mínimo de vanos de acceso'],['antideslizante','todos los pisos']]),
+/* A.120 */
+ingresos:()=>{let b=R(10,30,400,200,'z');b+=P('M120 30V90M120 150V230M252 30V90M252 150V230','gr')+P('M120 90H180','b')+P('M120 150A60 60 0 0 0 180 90','g')+P('M252 90H312','b')+P('M252 150A60 60 0 0 0 312 90','g');
+ b+=cV(105,90,150,'1.00','end')+cH(180,252,190,'≥ 1.20')+T(210,252,'vano ≥ 1.00 · espacio libre ≥ 1.20 m entre puertas abiertas','n')+T(330,214,'rejillas ≤ 0.013 m','n');return S(b,'Planta · ingreso con dos puertas')},
+vidrio:()=>{const k=95,f=230;let b=P('M10 230H410','gr')+R(150,30,100,200,'w1')+R(152,32,96,196,'z');
+ [[0.30,0.30],[0.90,1.00],[1.30,1.40]].forEach(([a,c])=>b+=R(152,f-c*k-3,96,Math.max(6,(c-a)*k+3),'zr'));
+ b+=P('M232 112V150','b')+person(70,230,k)+cV(140,230,f-.30*k,'0.30','end')+cV(270,230,f-.95*k,'0.90–1.00')+cV(345,230,f-1.35*k,'1.30–1.40')+T(300,252,'bandas en todo el ancho del vidrio','n');
+ return S(b,'Elevación · puerta de vidrio')},
+desnivel:()=>{let b='';const L=[['≤ 0.006 m','vertical'],['0.006–0.013','biselado'],['> 0.013 m','rampa']];
+ L.forEach(([v,s],i)=>{const x=14+i*136;b+=P(`M${x} 170H${x+124}`,'gr');
+  if(i==0)b+=P(`M${x+60} 170V160H${x+124}V170`,'w');if(i==1)b+=P(`M${x+50} 170L${x+70} 150H${x+124}V170`,'w');if(i==2)b+=P(`M${x+10} 170L${x+110} 130H${x+124}V170`,'w');
+  b+=T(x+62,200,v,'t')+T(x+62,218,s,'n')});return S(b,'Detalle ampliado · cambios de nivel')},
+circAcc:()=>{const k=60;let b=R(10,100,390,54,'z')+P('M10 100H280M370 100H400M10 154H280M370 154H400','gr')+P('M280 100V82H370V100M280 154V172H370V154','gr')+R(280,82,90,90,'z')+`<circle cx="325" cy="127" r="45" class="g"/>`+wtop(325,127,k);
+ b+=cV(40,100,154,'≥ 0.90')+cH(280,370,192,'1.50 × 1.50')+T(150,72,'espacio de giro cada 25 m','n')+R(160,100,30,9,'zr')+T(175,124,'≤ 0.15','t')+T(150,214,'altura libre de la ruta ≥ 2.10 m','n');return S(b,'Planta · circulación accesible')},
+rampa120:()=>rampa({pct:['10% hasta 0.30 m','8% de 0.31 a 0.72 m'],len:'tramo ≤ 9.00 m',land:'1.50',rails:true}),
+pasam:()=>{let b=P('M130 220H280','gr')+P('M130 60V220','gr')+P('M280 220H410V250','w1')+P('M280 250H410','gr');
+ b+=C(138,89,5,'bl')+C(138,126,5,'bl')+P('M280 220V70','b')+C(280,89,5,'bl')+C(280,126,5,'bl')+C(280,70,5,'bl')+P('M276 197h8','b');
+ b+=cV(115,220,89,'0.85–0.90','end')+cV(155,220,126,'0.60–0.65')+cV(300,220,70,'1.00 baranda')+cV(402,220,250,'> 0.55','end')+cH(130,280,40,'≥ 1.00 incluye pasamanos')+T(270,206,'rodapié 0.15','n','end');
+ return S(b,'Corte transversal · rampa')},
+ascensor:()=>{let b=R(170,20,66,77,'z')+P('M170 20H236V97H228M178 97H170Z','gr')+`<circle cx="203" cy="140" r="41" class="g"/>`+wtop(203,140,55)+R(150,207,110,40,'w1');for(let i=1;i<5;i++)b+=P(`M150 ${207+i*8}H260`,'w1');
+ b+=T(203,52,'1.20','t')+T(203,70,'× 1.40','t')+T(165,108,'puerta ≥ 0.90','t','end')+T(203,190,'Ø 1.50','t')+cV(285,97,207,'≥ 2.00')+T(205,258,'escalera','n')+R(240,88,5,10,'red')+T(252,82,'botonera 0.90–1.35','n','start');
+ return S(b,'Planta · cabina de uso público')},
+plataforma:()=>{const k=80;let b=P('M10 230H200','gr')+R(200,110,210,120)+R(104,162,96,8,'z')+P('M104 170V230M200 170V230','g')+wheel(130,162,k*.85)+P('M205 110V40','b');
+ b+=cV(390,230,110,'≤ 1.50','end')+T(152,250,'0.80 × 1.20','t')+T(214,44,'puerta 0.85–0.90','n','start');return S(b,'Corte · plataforma elevadora')},
+alcance:()=>{const k=110;let b=P('M10 230H410','gr')+wheel(150,230,k)+R(250,98,10,88,'zr')+R(350,81,10,121,'zr');
+ b+=T(255,84,'0.40–1.20','t')+T(255,206,'frontal','n')+T(355,70,'0.25–1.35','t')+T(355,222,'lateral','n');return S(b,'Elevación · alcance desde silla de ruedas')},
+mostrador:()=>{const k=110;let b=P('M10 230H410','gr')+R(220,142,110,8,'w')+R(264,150,66,80,'w')+wheel(120,230,k);
+ b+=cV(345,230,142,'0.80')+T(242,196,'≥0.75','t')+cH(220,264,124,'≥ 0.40')+T(275,40,'ventanilla o mostrador ≥ 0.80 m de ancho','n')+T(275,56,'mesas: 0.80 de alto · 0.75 libre','n');return S(b,'Elevación · mostrador accesible')},
+lavat:()=>{const k=110;let b=P('M10 230H410','gr')+R(340,20,14,210,'w1')+R(280,136,60,12,'w',4)+P('M336 40V130','b')+wheel(170,230,k);
+ b+=cV(372,230,136,'0.85')+T(310,195,'0.75','t')+T(300,92,'espejo','n','end')+T(300,108,'borde ≤ 0.90','t','end')+T(300,124,'o inclinado 10°','n','end')+T(170,250,'libre al frente 0.80 × 1.20','n');return S(b,'Elevación · lavatorio accesible')},
+inodoroP:()=>{let b=R(40,60,190,142,'z')+P('M230 100V60H40V202H230V195','gr')+R(63,60,30,14,'w')+`<ellipse cx="78" cy="92" rx="14" ry="20" class="w"/>`+R(100,60,76,114,'zl')+`<circle cx="159" cy="131" r="71" class="g"/>`;
+ b+=P('M44 82V139','b')+P('M116 72V129','bd')+P('M230 100H325','b')+P('M230 195A95 95 0 0 0 325 100','g');
+ b+=cH(40,78,48,'0.40')+cH(40,230,216,'2.00',true)+cV(355,60,202,'1.50')+T(138,150,'0.80 × 1.20','t')+T(186,192,'Ø 1.50','t')+T(286,90,'vano ≥ 1.00','n')+T(84,250,'barras Ø 0.032–0.051 · largo ≥ 0.60','n','start');
+ return S(b,'Planta · cubículo accesible')},
+inodoroE:()=>{const k=120;let b=P('M10 230H410','gr')+R(330,20,14,210,'w1')+R(300,120,30,50,'w')+P('M260 230V185H330V230','w')+R(255,170,75,6,'w',3)+P('M250 140H322','b');
+ b+=wheel(70,230,k)+cV(225,230,173,'0.45–0.50','end')+T(286,132,'barra 0.75','t')+T(286,256,'asiento + 0.25 = eje de barra','n');return S(b,'Elevación · inodoro')},
+urinario:()=>{let b=P('M10 230H410','gr')+R(20,20,380,210,'w1')+P('M186 110H234V182L222 200H198L186 182Z','w')+P('M174 74V146M246 74V146','b');
+ b+=cV(120,230,182,'≤ 0.40','end')+cH(210,246,60,'0.30')+cV(280,230,200,'0.25')+cV(330,146,74,'0.70–1.30')+T(210,250,'libre al frente 0.80 × 1.20','n');return S(b,'Elevación · urinario accesible')},
+ducha:()=>{let b=R(60,40,90,120,'z')+P('M150 40H60V160H150','gr')+R(150,25,150,150,'zl')+R(80,115,50,45,'w1')+C(105,46,4,'red');
+ b+=cH(60,150,180,'0.90',true)+cV(46,40,160,'1.20','end')+cH(150,300,194,'1.50 × 1.50 libre',true)+T(105,104,'asiento','n')+T(105,70,'grifería 1.20','n')+T(225,100,'aproximación','n')+T(350,90,'sin sardinel','n')+T(350,106,'chaflán ≤ 0.13','t');
+ return S(b,'Planta · ducha accesible')},
+accesorios:()=>{const k=120,f=230;let b=P('M10 230H410','gr')+R(60,f-1.2*k,120,.8*k,'zr')+T(120,140,'accesorios','nk')+T(120,156,'jabonera, toallero…','n');
+ b+=cV(45,230,f-.4*k,'0.40','end')+cV(195,230,f-1.2*k,'1.20')+P('M250 38h12v8','b')+T(266,44,'gancho 1.60','t','start')+P('M250 95h12v8','b')+T(266,100,'0.90–1.35','t','start');
+ b+=R(345,30,50,f-.9*k-30,'z')+T(370,140,'espejo','n')+T(370,156,'≤ 0.90','t');return S(b,'Elevación · alturas en el baño')},
+estacAcc:()=>{let b=P('M20 20H400','gr');b+=P('M30 20V120M104 20V120M170 20V120M294 20V120M344 20V120','w1')+car(34,26,36,88)+R(72,20,32,100,'zebra')+car(174,26,36,88)+R(214,20,40,100,'zebra')+car(254,26,36,88)+car(301,26,36,88);
+ b+=cH(30,104,136,'3.70')+cH(170,294,136,'6.20 (dos)')+cV(362,20,120,'5.00')+R(20,160,380,18,'zebra')+T(210,198,'franja peatonal ≥ 0.80 hasta el acceso','n')+T(210,216,'altura libre 2.10 · señal en piso 1.60 × 1.60','n');
+ return S(`<g transform="translate(0,14)">${b}</g>`,'Planta · estacionamientos accesibles')},
+dotEst:()=>tiles([['4%','de 1 a 500 estacionamientos (redondear hacia arriba)'],['+1','por cada 100 adicionales desde el 501'],['≤ 0.06 m','variación del pavimento'],['cerca','del ingreso accesible, de preferencia al mismo nivel']]),
+espect:()=>{let b='';for(let i=0;i<3;i++)b+=R(40+i*52,92,45,45,'z',4)+P(`M${40+i*52} 92h45`,'b');b+=R(200,60,81,108,'zl')+wtop(240,114,70)+R(290,92,45,45,'z',4)+P('M290 92h45','b');
+ b+=cH(200,281,48,'0.90')+cV(350,60,168,'1.20')+T(210,206,'1 por los primeros 50 asientos + 1% desde el 51','n')+T(210,224,'2% asientos con apoyabrazos · uno de 0.80 si aforo > 500','n');return S(b,'Planta · espacio reservado')},
+comens:()=>tiles([['1','espacio accesible hasta 20 comensales'],['2','de 21 a 50'],['3','de 51 a 100'],['3%','más de 100 comensales'],['0.80 m','alto de mesa · 0.75 libre · 0.40 fondo']]),
+hospAcc:()=>ratio([[50,'cama',1,'silla','1 habitación accesible por las primeras 50'],[100,'cama',1,'silla','+1% del total desde la habitación 51'],[1,'cama',1,'silla','con menos de 50, al menos una']]),
+vivAcc:()=>doorsRow([[0.90,'interiores'],[1.00,'puerta|principal']],'Planta · edificios de vivienda'),
+braille:()=>{const k=95,f=230;let b=P('M10 230H410','gr')+R(120,30,95,200,'w1')+R(122,32,91,196,'z')+C(200,f-1.0*k,5,'bl')+R(225,f-1.35*k,30,.45*k,'zr')+person(60,230,k);
+ b+=cV(275,f-.9*k,f-1.35*k,'0.90–1.35')+cH(215,225,95,'')+T(229,90,'0.10','t','start')+R(360,f-1.4*k-14,28,28,'z')+T(374,f-1.4*k+34,'SS.HH.','n')+T(374,f-1.4*k+50,'0.15 a 1.40','t');return S(b,'Elevación · placa en braille')},
+senalEst:()=>{let b=P('M10 230H410','gr')+P('M300 230V60','w1')+R(288,68,24,36,'z')+P('M288 68h24v36h-24z','b')+cV(330,230,104,'2.10')+T(300,56,'0.40 × 0.60','t');
+ b+=R(40,90,120,140,'w1')+R(70,130,60,60,'z')+T(100,166,'SIA','nk')+T(100,206,'1.60 × 1.60','t')+T(100,80,'en el piso','n');return S(b,'Señalización de estacionamiento')},
+refugio:()=>{let b=R(80,60,96,144,'z')+wtop(128,132,90)+R(200,60,96,72,'z')+ptop(248,96,90);
+ b+=cH(80,176,50,'0.80')+cV(66,60,204,'1.20','end')+cH(200,296,50,'0.80')+cV(310,60,132,'0.60')+T(248,160,'a pie','n')+T(210,236,'comercio con aforo > 500 por piso','n')+T(210,252,'pulsadores de llamada a 0.40 y 1.20 m','n');return S(b,'Planta · área de refugio accesible')},
+/* A.130 */
+modulos:()=>{let b=P('M10 160H70M340 160H410','gr')+R(70,52,270,108,'z');for(let i=0;i<3;i++){const x=70+i*90;b+=ptop(x+45,88,90)+P(`M${x+45} 106V134`,'b')+arrow(x+45,142,'d')+T(x+45,180,'0.60','t');if(i)b+=P(`M${x} 52V160`,'g')}
+ b+=cH(70,340,206,'3 módulos = 1.80 m')+T(210,40,'ocupantes × 0.005 m → redondear a módulos de 0.60','n')+T(210,240,'puerta que entrega a escalera: mín. 1.00 m','n');return S(b,'Planta · ancho de puerta o rampa')},
+anchosEvac:()=>tiles([['0.005 m','por persona en puertas y rampas'],['0.008 m','por persona en escaleras'],['1.20 m','mínimo en pasajes y escaleras'],['0.90 m','pasajes de oficina con < 50 personas'],['× 2 módulos','una baranda por cada 1.20 m en escaleras anchas']]),
+antipanico:()=>{const k=95,f=230;let b=P('M10 230H410','gr')+R(160,30,100,200,'w1')+R(162,32,96,196,'z')+R(166,f-1.12*k,88,(1.12-.76)*k,'zr')+P(`M168 ${f-.94*k}H252`,'b');
+ b+=person(80,230,k)+cV(280,230,f-.94*k,'')+T(287,f-.94*k+5,'0.76–1.12','t','start')+T(287,f-.94*k+21,'(30"–44")','n','start')+T(210,252,'15 lb para destrabar · 30 lb para empujar','n');return S(b,'Elevación · barra antipánico')},
+emergLuz:()=>tiles([['10 lux','mínimo al nivel del suelo'],['1 ½ h','autonomía ante corte de luz'],['≤ 10 s','transferencia automática'],['50 lux','sobre las señales de evacuación'],['60 min','unidades autónomas en rutas']]),
+medios:()=>checks([[true,'Pasajes, escaleras integradas y de evacuación'],[true,'Rampas con pendiente ≤ 12% y piso antideslizante'],[false,'Ascensores'],[false,'Escaleras mecánicas'],[false,'Rampas vehiculares sin vereda peatonal'],[false,'Escalera de gato'],[false,'Caracol, salvo dúplex de vivienda o industria hasta 5 personas']]),
+salud130:()=>tiles([['0.015 m','por persona en escaleras (salud y asilos sin rociadores)'],['0.013 m','por persona en puertas y rampas'],['camilla','las escaleras deben permitir su giro']]),
+/* A.140 */
+patri:()=>{let b=P('M10 230H410','gr')+R(20,90,110,140,'w1')+R(155,90,110,140,'z')+P('M155 90H265','b')+R(290,90,110,140,'w1')+P('M10 90H410','g');
+ for(let i=0;i<3;i++)b+=R(40+i*30,130,16,30,'w1')+R(310+i*30,130,16,30,'w1')+R(175+i*30,130,16,30,'w1');
+ b+=R(200,66,60,24,'zl')+T(210,58,'azotea posterior ≤ 30% (sierra, selva)','n')+T(75,250,'monumento','n')+T(210,250,'obra nueva','nk')+T(345,250,'valor monumental','n')+T(408,84,'altura dominante','n','end');return S(b,'Elevación · frente de calle')},
+patriAcc:()=>checks([[true,'Al menos un ingreso accesible desde la acera'],[true,'Rampa si hay desniveles; si no cabe: salvaescaleras, elevador u otra solución'],[true,'Priorizar soluciones reversibles y señalizadas (mapa háptico, braille)'],[true,'Ruta accesible alternativa o espacio con la información del inmueble'],['i','Seguridad: se pueden usar códigos internacionales si no aplica la A.130']]),
+eiv:()=>checks([['i','Hoteles 4–5★ y clínicas u hospitales con 40 o más estacionamientos'],['i','Educación superior con aforo > 500'],['i','Comercio (centros comerciales, mercados, supermercados, galerías…) desde 150 estacionamientos'],['i','Oficinas > 5,000 m² útiles · comunales > 500 personas · recreación > 1,000'],['i','Industria con carga pesada · venta de combustibles y estaciones de servicio'],[false,'No aplica frente a vía peatonal o en predios que no permitan implementarlo']])
+};
+
+/* ================= FICHAS ================= */
+/* n norma · a artículo · t título · d descripción · g diagrama · v valores · nota */
+const F=[
+/* ---- A.010 ---- */
+{id:'alt010',n:'A.010',a:'Art. 18',t:'Altura mínima de ambientes según el uso',d:'Altura libre de piso terminado a cielo raso en techos horizontales.',tags:'altura techo cielo raso piso libre vivienda oficina hospedaje educacion salud comercio viga',
+ v:[['Vivienda','2.30 m'],['Oficinas y hospedaje','2.40 m'],['Educación y servicios comunales','2.50 m'],['Salud','2.70 m'],['Comercio, recreación y deportes, espera en transporte','3.00 m'],['Industria','hasta el punto más bajo de la estructura'],['Vigas y estructuras horizontales','≥ 2.10 m libres'],['Cuartos de equipos y depósitos','≥ 2.00 m']],
+ nota:'Los baños dentro de viviendas pueden ser más bajos si permiten su función. En techos inclinados las partes bajas pueden ser menores si se sustenta.'},
+{id:'escalera',n:'A.010',a:'Art. 23',t:'Escaleras: paso, contrapaso y descansos',d:'Dimensiones de las gradas según el uso del edificio.',tags:'escalera grada gradas peldano paso contrapaso huella contrahuella descanso tramo vivienda comercio oficina educacion salud',
+ v:[['Contrapaso','máx. 0.18 m'],['Paso en vivienda e industria','mín. 0.25 m'],['Paso en hospedaje, comercio, oficinas, comunales','mín. 0.28 m'],['Paso en salud, educación, recreación, transporte','mín. 0.30 m'],['Pasos entre descansos','máx. 17'],['Descanso en escalera lineal','mín. 0.90 m de largo'],['Pasamanos sin reducir el ancho','a ≤ 0.10 m de la pared'],['Pasos en diagonal (integradas)','≥ 0.28 m a 0.30 m del inicio']],
+ nota:'La A.010 de 2021 ya no incluye la regla 2 contrapasos + 1 paso. Puedes usarla como recomendación de confort, pero no es exigencia.'},
+{id:'escProt',n:'A.010',a:'Art. 25',t:'Escalera protegida (a prueba de fuego y humo)',d:'Requisitos de la caja de escalera que sirve de lugar seguro.',tags:'escalera protegida evacuacion emergencia incendio fuego humo vestibulo previo cortafuego manguera',
+ v:[['Ancho libre mínimo','1.20 m'],['Vanos de puertas al vestíbulo y a la caja','mín. 1.00 m'],['Resistencia del cerramiento hasta 15 m','60 min'],['De 15 a 72 m','120 min'],['Más de 72 m','180 min'],['Puertas de acceso (≤15 / ≤72 / >72 m)','45 / 90 / 135 min'],['Puerta del vestíbulo a la caja','20 min'],['Pase de manguera en cada nivel','0.20 × 0.20 m, a 0.30 m del suelo']],
+ nota:'Es obligatoria cuando se excede la distancia máxima de recorrido. Debe ser continua hasta el último piso o azotea y tener barrera para no bajar al sótano por error. Salud, comunales, penales, centros comerciales, educación > 500 y recreación > 1,000 ocupantes requieren espacio para silla de ruedas en la escalera.'},
+{id:'tiposEsc',n:'A.010',a:'Art. 26–31',t:'Tipos de escalera protegida B1 a B5',d:'Cómo se protege cada tipo del humo.',tags:'escalera protegida tipos b1 b2 b3 b4 b5 vestibulo presurizada abierta cerrada mixta evacuacion incendio',
+ v:[['B1 vestíbulo ventilado al exterior','vano ≥ 1.50 m², sin otra abertura a < 3.00 m'],['B1 ventilación mecánica','rejillas a ≤ 0.15 m del piso y del techo · extracción 150% de la inyección'],['B2 presurizada','no permitida en edificios residenciales'],['B3 abierta','≥ 1.50 m² abiertos por piso, a ≥ 3.00 m de otros vanos'],['B4 cerrada','edificios ≤ 15 m con 100% rociadores · cerramiento 60 min'],['B5 mixta','B4 en sótanos + B1 o B2 arriba']],
+ nota:''},
+{id:'nEsc',n:'A.010',a:'Art. 32–33',t:'Número y ubicación de escaleras',d:'Cuándo basta una escalera y cómo separar dos.',tags:'escalera numero cantidad dos una oficina hospedaje evacuacion ubicacion separacion',
+ v:[['Regla general','mín. 2 escaleras'],['Edificios de más de 120 m','mín. 3 escaleras'],['Oficinas con una sola escalera','≤ 30 m de alto, piso de mayor aforo < 100 personas, entre otras condiciones'],['Hospedaje con una sola escalera','≤ 12 m, ≤ 12 habitaciones por piso, con rociadores, recorrido < 10.70 m…'],['Separación entre puertas de escaleras','≥ 1/3 del recorrido máximo'],['Recorrido máximo','45 m sin rociadores · 60 m con rociadores']],
+ nota:'Revisa en el artículo 32 la lista completa de condiciones para oficinas (6) y hospedaje (9): todas deben cumplirse a la vez.'},
+{id:'pasajes010',n:'A.010',a:'Art. 20',t:'Ancho mínimo de pasajes y circulaciones',d:'Distancia libre entre muros según el tipo de pasaje.',tags:'pasaje pasadizo pasillo corredor circulacion ancho vivienda oficina hospedaje comercio salud educacion',
+ v:[['Interior de viviendas','0.90 m'],['Acceso hasta dos viviendas','1.00 m'],['Acceso hasta cuatro viviendas','1.20 m'],['Áreas de trabajo en oficinas','0.90 m'],['Pasajes de servicio','0.90 m'],['Hospedaje','1.20 m'],['Comercio, entre góndolas','1.20 m'],['Locales educativos','1.20 m'],['Locales de salud','1.80 m'],['Elementos de seguridad en la pared','pueden reducir hasta 0.15 m']],
+ nota:'Son mínimos: el ancho real sale del cálculo de evacuación (A.130) si este es mayor.'},
+{id:'evac',n:'A.010',a:'Art. 20 c · 33 b',t:'Distancia máxima de recorrido de evacuación',d:'Del espacio más alejado hasta un lugar seguro.',tags:'evacuacion recorrido distancia salida emergencia incendio rociadores lugar seguro',
+ v:[['Sin rociadores','máx. 45.00 m'],['Con rociadores','máx. 60.00 m'],['Se mide','horizontal y vertical, por el recorrido real']],
+ nota:'Lugar seguro: salida de escape, área de refugio, pasadizo compartimentado a prueba de fuego y humos o escalera protegida. La A.130 (Art. 26) repite estos valores.'},
+{id:'rampa010',n:'A.010',a:'Art. 21',t:'Rampas para personas (regla general)',d:'Valores cuando no hay norma específica.',tags:'rampa pendiente inclinacion ancho general personas',
+ v:[['Ancho mínimo','1.00 m incluyendo pasamanos'],['Pendiente máxima','12%'],['Barandas','con los mismos criterios que una escalera']],
+ nota:'Si la rampa es parte de la ruta accesible rige la A.120: 10% hasta 0.30 m de desnivel y 8% hasta 0.72 m.'},
+{id:'baranda',n:'A.010',a:'Art. 35',t:'Barandas y antepechos',d:'Protección en bordes a más de 1.00 m sobre el suelo adyacente.',tags:'baranda barandal parapeto antepecho balcon terraza azotea caida altura escalera vidrio esfera',
+ v:[['Altura mínima','1.00 m desde el piso terminado'],['Caída de 11 m o más','1.10 m'],['Azotea','1.10 m'],['Tramos inclinados de escalera','0.85 m desde la arista del paso'],['Separación entre elementos','no debe pasar una esfera de 0.15 m'],['Carga horizontal','> 50 kg/m · 100 kg/m en áreas comunes de uso público']],
+ nota:'No aplica a muros cortina ni a áreas cuya función impide la baranda, como andenes de descarga.'},
+{id:'puertasEvac',n:'A.010',a:'Art. 19',t:'Vanos y puertas de evacuación',d:'Altura de vanos y reglas de apertura.',tags:'puerta vano evacuacion apertura sentido giro corrediza giratoria vidrio salida altura',
+ v:[['Altura mínima del vano','2.10 m'],['Abrir hacia la evacuación','si pasan más de 50 personas'],['Puertas a ambos lados de un pasaje','abren 180° y no invaden > 50% del ancho'],['Puertas corredizas','evacúan hasta 10 personas'],['Puertas giratorias','no cuentan, salvo que se vuelvan batientes'],['Puertas de vivienda','pueden abrir hacia adentro']],
+ nota:'El ancho total de las puertas de evacuación se calcula con la A.130 (Art. 22).'},
+{id:'volado',n:'A.010',a:'Art. 13',t:'Volados sobre el retiro frontal',d:'Cuánto puede sobresalir la fachada.',tags:'volado voladizo balcon terraza retiro fachada cornisa saliente',
+ v:[['Volado general','hasta 0.50 m'],['Altura desde el nivel del retiro','a partir de 2.30 m'],['Balcones sin techo y terrazas','hasta 0.80 m'],['Cornisas, parasoles, frisos','+0.30 m sobre la proyección del volado'],['Sin retiro','no se permiten volados sobre la vereda (salvo perfil urbano existente)']],
+ nota:''},
+{id:'azotea',n:'A.010',a:'Art. 14',t:'Azoteas y parapetos',d:'Cuánto se puede techar y alturas de parapetos.',tags:'azotea terraza techo cubierta parapeto retranque vecino',
+ v:[['Área techada en azotea','hasta 50%'],['Retranque desde la fachada','mín. 2.50 m'],['Parapeto hacia vecinos y entre unidades','≥ 1.80 m'],['Baranda perimetral (Art. 35)','≥ 1.10 m'],['Lluvia','no puede verterse a terrenos de terceros']],
+ nota:'En vivienda la A.020 pide 2.10 m hacia vecinos. Ver la ficha de azotea de la A.020.'},
+{id:'ochavo',n:'A.010',a:'Art. 12',t:'Ochavo en esquinas',d:'Retiro en diagonal para visibilidad vehicular.',tags:'ochavo esquina lote retiro diagonal visibilidad',
+ v:[['Longitud mínima','3.00 m'],['Se exige si','una vía tiene < 3.00 m de la calzada al lote'],['Libre de obstáculos hasta','2.30 m de altura']],
+ nota:'Los gobiernos locales pueden definir zonas donde no es obligatorio.'},
+{id:'emerg',n:'A.010',a:'Art. 7.3',t:'Acceso de vehículos de emergencia',d:'En proyectos con varios edificios independientes.',tags:'acceso emergencia bomberos ambulancia vehiculo conjunto maniobra',
+ v:[['Distancia vía pública – edificio más alejado','máx. 25.00 m'],['Vivienda, oficinas, hospedaje','vehículo 3.00 alto × 2.50 ancho × 5.00 largo'],['Comercio, industria, salud, educación y otros','4.50 alto × 3.25 ancho × 12.00 largo']],
+ nota:'Debe haber lugar de maniobra para el volteo de la unidad.'},
+{id:'altPisos',n:'A.010',a:'Art. 10.1',t:'Altura de edificación expresada en pisos',d:'Cuántos metros vale cada piso cuando el parámetro dice pisos.',tags:'altura edificacion pisos parametros zonificacion niveles',
+ v:[['Residencial','máx. 3.00 m por piso'],['Comercio, oficinas, hospedaje, salud, transporte','máx. 4.00 m por piso'],['Se mide desde','el punto más alto de la vereda (o calzada + 0.15 m)'],['No cuentan','parapetos, tanques, cuartos de máquinas, azoteas']],
+ nota:'La altura máxima la fija el parámetro urbanístico. Revisa también altura por colindancia y consolidación (Art. 10.2 y 10.3).'},
+{id:'retiro',n:'A.010',a:'Art. 8.3',t:'Qué se puede construir en el retiro frontal',d:'Instalaciones permitidas hasta 1.50 m sobre la vereda.',tags:'retiro frontal cisterna caseta guardiania terraza escalera rampa medidores',
+ v:[['Gradas, rampas o plataforma','para subir o bajar hasta 1.50 m'],['Cisternas, cuarto de bombas, residuos, terrazas','hasta 1.50 m sobre la vereda'],['Semisótano de estacionamiento','techo ≤ 1.50 m sobre la vereda'],['Caseta de guardianía con baño','permitida'],['Estacionamientos','sin techo o con techo ligero transparente < 10 mm']],
+ nota:'La lista completa del artículo 8.3 tiene 22 casos.'},
+{id:'estacPriv',n:'A.010',a:'Art. 54.1 · Cuadro 03',t:'Estacionamiento de uso privado',d:'Vivienda, hospedaje, oficinas y usos de baja rotación.',tags:'estacionamiento cochera parqueo auto vehiculo vivienda oficina privado cajon pasillo',
+ v:[['Individual','2.70 m de ancho'],['Dos contiguos','2.50 m c/u'],['Tres o más contiguos','2.40 m c/u'],['Largo','5.00 m (pendiente ≤ 6%)'],['En paralelo','2.40 × 5.40 m (7.20 m en esquina)'],['Altura libre','2.10 m'],['Entre filas opuestas o hasta la pared','6.00 m'],['Estacionamiento doble (uno tras otro)','largo 9.50 m'],['Columnas','hasta 5% del ancho, fuera de la zona de 2.80 m']],
+ nota:'No ubicar a menos de 10 m de un hidrante ni a 3 m de la conexión de bomberos.'},
+{id:'estacPub',n:'A.010',a:'Art. 54.2 · Cuadro 04',t:'Estacionamiento de uso público',d:'Comercio, salud, educación, industria y edificios de estacionamiento.',tags:'estacionamiento cochera parqueo auto vehiculo publico comercio cajon pasillo',
+ v:[['Individual','3.00 m de ancho'],['Dos contiguos','2.60 m c/u'],['Tres o más contiguos','2.50 m c/u'],['Largo','5.00 m'],['En paralelo','2.50 × 6.00 m'],['Altura libre','2.10 m'],['Entre filas opuestas o hasta la pared','6.50 m']],
+ nota:'Los espacios no deben invadir ni ubicarse frente a rutas de ingreso o evacuación de personas.'},
+{id:'accVeh',n:'A.010',a:'Art. 53',t:'Ingreso y rampas vehiculares',d:'Ancho del ingreso según número de vehículos y pendientes.',tags:'rampa vehicular estacionamiento ingreso acceso sotano pendiente giro',
+ v:[['Vivienda, oficinas, hospedaje: hasta 40 vehículos','3.00 m'],['41 a 60','3.25 m'],['61 a 500','6.00 m'],['Más de 500','12.00 m'],['Comercio y otros: hasta 40','3.25 m'],['41 a 300','6.00 m'],['Más de 300','12.00 m'],['Pendiente de rampa','máx. 15%'],['Primeros 3.00 m desde el límite','pendiente ≤ 6%'],['Radio de giro','5.00 m al eje del carril']],
+ nota:'Motos y bicicletas no cuentan para este cálculo.'},
+{id:'bici',n:'A.010',a:'Art. 57',t:'Estacionamiento de bicicletas y motos',d:'Módulos mínimos.',tags:'bicicleta bici moto motocicleta estacionamiento modulo',
+ v:[['Bicicleta','0.75 × 2.00 m'],['Moto','1.50 × 2.50 m'],['Distancia al acceso del edificio','máx. 50.00 m']],nota:'Los módulos de bicicleta deben tener estructura para sujetarlas.'},
+{id:'ducto',n:'A.010',a:'Art. 44',t:'Ductos de ventilación de baños',d:'Sección según el número de inodoros.',tags:'ducto ventilacion bano inodoro seccion montante extraccion',
+ v:[['Sección','0.036 m² por inodoro por piso'],['Mínimo','0.24 m²'],['Ductos ≥ 0.36 m² en techos accesibles','protección contra caídas'],['Edificios > 15 m','extracción mecánica o eólica']],nota:'Si alojan montantes, aumentar la sección según su diámetro. Usa la calculadora.'},
+{id:'basura',n:'A.010',a:'Art. 46.3',t:'Ducto de basura',d:'Dimensiones del ducto y la boca de recepción.',tags:'basura residuos ducto boca recoleccion',
+ v:[['Sección del ducto','0.50 × 0.50 m'],['Boca de recepción','0.40 × 0.40 m'],['Borde inferior de la boca','a 0.80 m del piso'],['Resistencia al fuego','1 hora']],nota:'No puede ubicarse en la caja de escalera protegida.'},
+{id:'residuos',n:'A.010',a:'Art. 43',t:'Cuarto de residuos sólidos',d:'Volumen diario a almacenar.',tags:'residuos basura cuarto contenedores reciclaje',
+ v:[['Uso residencial','0.004 m³ (4 L) por habitante por día'],['Otros usos sin norma específica','0.004 m³ por m² techado'],['Cuartos que reciben ductos','1 h de resistencia y rociadores']],nota:''},
+{id:'ascObl',n:'A.010',a:'Art. 34',t:'Cuándo es obligatorio el ascensor',d:'Altura que lo exige y conexión con alarmas.',tags:'ascensor elevador obligatorio altura pisos bomberos',
+ v:[['Obligatorio desde','nivel de circulación común > 12.00 m sobre el ingreso'],['Más de 7 pisos','llave exclusiva de bomberos'],['Todos','conectados a detección y alarma: bajan al nivel de salida'],['Paradas','no en descansos intermedios de escaleras']],nota:'En vivienda la A.020 lo expresa como acceso al 5º piso a más de 12 m.'},
+{id:'ss50',n:'A.010',a:'Art. 49',t:'Servicios sanitarios: distancia y acabados',d:'Requisitos mínimos generales.',tags:'servicio higienico bano sshh distancia recorrido sumidero',
+ v:[['Recorrido al SS.HH. de uso común','máx. 50.00 m (si la norma específica no dice otra cosa)'],['Pisos','antideslizantes'],['Paredes','impermeables y lavables'],['Sumidero','en todo ambiente con aparatos'],['Uso público','cierre automático de grifos y puerta con brazo hidráulico']],nota:'Oficinas: 40 m. Comunales e industria: 30 m.'},
+{id:'vent010',n:'A.010',a:'Art. 36–40',t:'Iluminación y ventilación natural',d:'Reglas generales para todos los usos.',tags:'ventilacion iluminacion natural vano aire acondicionado pozo patio',
+ v:[['Todo ambiente','al menos un vano de entrada de aire exterior'],['Pueden ventilar mecánicamente','baños, pasajes, depósitos, sótanos, cuartos de control'],['Pozo de luz techado en el último nivel','abertura lateral > 50% del área del pozo'],['Rejillas de emergencia con A/A hermético','≥ 2% del área'],['Aire acondicionado','24 °C ± 2 · HR 50% ± 5']],nota:''},
+/* ---- A.011 ---- */
+{id:'eiv',n:'A.011',a:'Art. 2',t:'¿Mi proyecto necesita estudio de impacto vial?',d:'Proyectos que deben presentar plan de mitigación.',tags:'impacto vial trafico estudio mitigacion eiv estacionamientos centro comercial hotel',
+ v:[['Hoteles y apart-hoteles 4–5★','con 40 o más estacionamientos'],['Clínicas y hospitales','con 40 o más estacionamientos'],['Educación superior','aforo > 500'],['Comercio (centros comerciales, mercados, supermercados…)','desde 150 estacionamientos'],['Oficinas','> 5,000 m² de área útil'],['Servicios comunales','> 500 personas'],['Recreación y deportes','> 1,000 ocupantes']],
+ nota:'El plan de mitigación se resuelve dentro del predio y lo firma un arquitecto o ingeniero civil. No aplica a predios frente a vía peatonal.'},
+/* ---- A.020 ---- */
+{id:'areaViv',n:'A.020',a:'Art. 8',t:'Área techada mínima de vivienda',d:'Según el tipo de unidad.',tags:'vivienda departamento area minima m2 metros cuadrados unidad multifamiliar modulo',
+ v:[['Uso colectivo sin ampliación','16.00 m² (incluye descanso y aseo)'],['Unifamiliar módulo básico ampliable','25.00 m²'],['Departamento para grupo familiar','40.00 m²']],nota:'Los programas de vivienda del Estado tienen sus propias normas.'},
+{id:'densidad',n:'A.020',a:'Art. 7',t:'Densidad habitacional',d:'Cuántas personas se cuentan por vivienda.',tags:'densidad habitantes personas dormitorios vivienda calculo',
+ v:[['1 dormitorio','2 personas'],['2 dormitorios','3 personas'],['3 dormitorios','4 personas'],['Más de 3 (multifamiliar)','+1 por dormitorio'],['Uso colectivo','1 persona por dormitorio']],nota:'Sirve también para estimar residuos, dotaciones y aforo de vivienda.'},
+{id:'altViv',n:'A.020',a:'Art. 9',t:'Altura mínima en vivienda',d:'Altura libre de piso terminado a cielo raso.',tags:'altura vivienda techo cielo raso inclinado bano libre',
+ v:[['Ambientes','≥ 2.30 m (según zona climática)'],['Techo inclinado, en el encuentro con el muro','hasta 1.80 m si el promedio cumple'],['Servicios higiénicos','≥ 2.10 m']],nota:''},
+{id:'puertasViv',n:'A.020',a:'Art. 12.2–12.3',t:'Ancho de puertas en vivienda',d:'Vanos mínimos, independientemente del cálculo.',tags:'puerta vano ancho vivienda dormitorio bano acceso departamento',
+ v:[['Altura','2.10 m'],['Acceso principal a la vivienda','0.90 m'],['Dormir, estar, cocinar y comer','0.80 m'],['Baños','0.70 m'],['Acceso principal a edificio multifamiliar','1.20 m'],['Puerta de dos hojas al edificio','una de ≥ 1.00 m']],nota:'Si el edificio debe ser accesible, la A.120 pide 1.00 m en la puerta principal y 0.90 m en las interiores de áreas comunes.'},
+{id:'ventana',n:'A.020',a:'Art. 12.4–12.5',t:'Ventanas e iluminación en vivienda',d:'Tamaño de vanos y altura del alféizar.',tags:'ventana vano iluminacion ventilacion alfeizar vidrio vivienda',
+ v:[['Vanos de iluminación y ventilación','≥ 10% del área de la habitación'],['Abertura hacia el exterior','≥ 5% del área'],['Alféizar','≥ 1.00 m'],['Si el alféizar es menor','vidrio fijo o baranda con elementos a ≤ 0.15 m']],nota:''},
+{id:'pozoUni',n:'A.020',a:'Art. 11.4 a',t:'Pozo de luz en unifamiliar, quinta y vivienda taller',d:'Distancia mínima perpendicular al vano.',tags:'pozo luz patio iluminacion ventilacion unifamiliar dormitorio cocina',
+ v:[['Dormitorio, sala y comedor','2.00 m'],['Cocina y patio de servicio techado','1.80 m']],nota:'En bifamiliares rigen los mismos mínimos; en multifamiliar el mínimo es 2.10 m y se calcula según la altura.'},
+{id:'pozoMulti',n:'A.020',a:'Art. 11.4 b · Cuadro 04',t:'Pozo de luz en multifamiliar',d:'Se calcula como porcentaje de la altura, por tramos de 18 m.',tags:'pozo luz patio multifamiliar edificio altura calculo porcentaje iluminacion ventilacion',
+ v:[['Primeros 18 m · A (1–2 lados / 3–4 lados)','30% / 35%'],['Primeros 18 m · B','25% / 30%'],['19 a 36 m · A','15% / 25%'],['19 a 36 m · B','13% / 16%'],['37 a 72 m · A','10% / 15%'],['37 a 72 m · B','10% / 13%'],['Mínimo en multifamiliar','2.10 m'],['Más de 72 m','+0.10 m por metro adicional'],['Lado paralelo al vano','50% de la perpendicular']],
+ nota:'A = dormitorios, salas, comedores. B = cocinas y patios techados. La altura se mide desde el alféizar de la ventana más baja (o 1.00 m sobre el piso). Usa la calculadora.'},
+{id:'sepConj',n:'A.020',a:'Art. 11.4 c · Cuadro 05',t:'Separación entre edificios de un conjunto',d:'Distancia frente a vanos según la altura del edificio opuesto más bajo.',tags:'separacion distancia edificios conjunto residencial vano altura',
+ v:[['A · dormitorios, salas, comedores','30% de H · mín. 5.00 m · máx. 20.00 m'],['B · cocinas y patios techados','25% de H · mín. 4.00 m · máx. 15.00 m']],nota:''},
+{id:'escViv',n:'A.020',a:'Art. 15',t:'Escaleras en vivienda',d:'Anchos, caracol y pasamanos.',tags:'escalera vivienda caracol ancho pasamanos multifamiliar bifamiliar duplex',
+ v:[['Interior de vivienda, entre muros','0.90 m'],['Con un lado abierto o dos tramos sin muro','0.80 m'],['Caracol o abanico','paso ≥ 0.25 m a 0.50 m del eje'],['Pasamanos','al menos un lado, a 1.00 m · esfera 0.15 no pasa'],['Integrada en multifamiliar','1.20 m'],['Exterior bifamiliar (2 unidades)','1.00 m']],nota:''},
+{id:'pasajesViv',n:'A.020',a:'Art. 13',t:'Pasajes en vivienda',d:'Ancho mínimo entre paramentos.',tags:'pasaje pasadizo pasillo vivienda circulacion ancho',
+ v:[['Interior de la vivienda','0.90 m'],['Acceso hasta 2 viviendas','1.00 m'],['Acceso hasta 4 viviendas','1.20 m'],['Áreas comunes de acceso','1.20 m']],nota:''},
+{id:'azoViv',n:'A.020',a:'Art. 18',t:'Azotea en vivienda',d:'Parapetos y área techable.',tags:'azotea terraza vivienda parapeto baranda vecino techo',
+ v:[['Parapeto o baranda','≥ 1.10 m'],['Hacia vecinos y entre unidades','≥ 2.10 m'],['Área techada','hasta 50%'],['Retranque desde la fachada','2.50 m'],['Baranda','100 kg de carga horizontal']],nota:'La A.010 general pide 1.80 m hacia vecinos; en vivienda rige 2.10 m.'},
+{id:'estViv',n:'A.020',a:'Art. 21.3',t:'Estacionamientos en vivienda',d:'Cuando la norma local no fija la dotación.',tags:'estacionamiento cochera vivienda dotacion bicicleta',
+ v:[['Viviendas','1 cada 3'],['Uso colectivo','1 cada 5 unidades'],['Bicicletas','1 cada 3 viviendas']],nota:'Prevalece lo que diga el plan urbano o el certificado de parámetros.'},
+{id:'ascViv',n:'A.020',a:'Art. 16',t:'Ascensor en vivienda',d:'Cuándo es obligatorio en multifamiliares.',tags:'ascensor elevador vivienda multifamiliar pisos',
+ v:[['Obligatorio','si el acceso al 5º piso está a más de 12.00 m'],['Excepción','subir 1 o 2 niveles por dentro de la vivienda o a la azotea común']],nota:''},
+{id:'ssViv',n:'A.020',a:'Art. 23',t:'Aparatos sanitarios en vivienda',d:'Dotación mínima por unidad.',tags:'servicio higienico bano inodoro ducha lavatorio vivienda',
+ v:[['Hasta 25 m²','1 inodoro, 1 ducha, 1 lavadero'],['Más de 25 m²','1 inodoro, 1 lavatorio, 1 ducha, 1 lavadero']],nota:''},
+{id:'pciViv',n:'A.130',a:'Art. 66–67',t:'Protección contra incendios en vivienda',d:'Qué exige un multifamiliar según sus niveles.',tags:'incendio vivienda multifamiliar red agua extintor detector alarma montante',
+ v:[['Más de 5 niveles','red de agua contra incendios, extintores, detección y alarma'],['De 6 a 10 niveles','montante seca Ø 100 mm, salidas de 65 mm en cada nivel']],nota:'La A.020 (Cuadro 09) resume la protección por tipología.'},
+/* ---- A.030 ---- */
+{id:'hotel',n:'A.030',a:'Anexo 1',t:'Habitaciones de hotel por categoría',d:'Número mínimo de habitaciones y áreas.',tags:'hotel hospedaje habitacion categoria estrellas area simple doble suite bano',
+ v:[['5★: habitaciones · simple · doble · baño','40 · 13 · 18 · 5.00 m²'],['4★','30 · 12 · 16 · 4.00 m²'],['3★','20 · 11 · 14 · 3.00 m²'],['2★','20 · 9 · 12 · 2.50 m²'],['1★','20 · 8 · 11 · 2.50 m²'],['Suite 5★ (sala integrada / separada)','28 / 32 m²']],nota:'El área del baño no forma parte del área de la habitación.'},
+{id:'aforoHosp',n:'A.030',a:'Art. 5',t:'Aforo en hospedaje',d:'m² por persona para calcular evacuación.',tags:'aforo ocupantes hospedaje hotel hostal albergue apart calculo',
+ v:[['Hotel 4 y 5★','18.0 m²/persona'],['Hotel 2 y 3★','15.0'],['Hotel 1★','12.0'],['Apart-hotel 4 y 5★','20.0'],['Apart-hotel 3★','17.0'],['Hostal 1 a 3★','12.0'],['Albergue','4.0'],['Otros establecimientos','12.0']],nota:'En habitaciones manda el número de camas.'},
+{id:'banoHosp',n:'A.030',a:'Art. 6 · Anexos',t:'Baño y habitación de hospedaje',d:'Espacios libres por aparato y áreas mínimas.',tags:'bano hospedaje hotel ducha inodoro lavatorio habitacion area',
+ v:[['Ducha','≥ 0.64 m², lados ≥ 0.80 m'],['Inodoro: libre al frente','0.50 m'],['Inodoro: a cada lado del eje','0.40 m'],['Lavatorio: libre al frente','0.60 m'],['Lavatorio: a cada lado del eje','0.40 m'],['No clasificado: habitación','≥ 6.00 m²'],['No clasificado: baño','≥ 2.50 m² con inodoro, lavatorio y ducha'],['Revestimiento de pared','≥ 1.80 m de alto']],nota:'Hospedaje no clasificado: mínimo 6 habitaciones y 50% con baño privado.'},
+{id:'pozoHosp',n:'A.030',a:'Art. 4',t:'Pasajes y pozos en hospedaje',d:'Condiciones de diseño mínimas.',tags:'hospedaje hotel pasaje corredor pozo luz iluminacion escalera ancho',
+ v:[['Escaleras, corredores y pasajes','ancho libre ≥ 1.20 m'],['Estructura y equipos de emergencia','pueden ocupar 0.15 m'],['Pozo de iluminación','≥ 1/4 de la altura del paramento más bajo'],['Dimensión mínima del pozo','2.20 m por lado'],['Iluminación de habitaciones','general 100 lux · cabecera 300 lux']],nota:''},
+/* ---- A.040 ---- */
+{id:'aforoEdu',n:'A.040',a:'Art. 13 · Cuadro 3',t:'Aforo en locales educativos',d:'Coeficientes para evacuación.',tags:'aforo ocupantes educacion colegio escuela aula taller laboratorio biblioteca',
+ v:[['Salas de usos múltiples','1.0 m²/persona'],['Aulas','1.5 m²/persona'],['Bibliotecas','2.0 m²/persona'],['Talleres y laboratorios','3.0 m²/persona'],['Oficinas','9.5 m²/persona'],['Auditorios','según número de asientos']],nota:'Para diseñar los ambientes se usan los índices del MINEDU.'},
+{id:'aula',n:'A.040',a:'Art. 9 · 16',t:'Aulas: altura y puertas',d:'Altura libre y apertura de puertas en ambientes educativos.',tags:'aula educacion colegio escuela puerta altura salida evacuacion',
+ v:[['Altura libre mínima','2.50 m'],['Fondo de viga y dintel','≥ 2.10 m'],['Vano de puerta','≥ 1.00 m'],['Apertura','hacia la evacuación, giro de 180°'],['Más de 50 personas','2 puertas separadas ≥ 1/3 de la diagonal mayor'],['Marco','≤ 10% del ancho del vano'],['Visor','elemento para ver el interior']],nota:''},
+{id:'escEdu',n:'A.040',a:'Art. 17–19',t:'Escaleras en locales educativos',d:'Pasamano adicional y espacio previo.',tags:'escalera educacion colegio escuela pasamano nino espacio previo',
+ v:[['Paso mínimo (A.010)','0.30 m'],['Pasamano adicional continuo','0.45 a 0.60 m de altura'],['Espacio previo a la escalera integrada','profundidad = ancho del tramo, ≥ 1.20 m'],['Edificios de más de un piso','mín. 2 escaleras']],nota:'Las rampas deben tener también el pasamano adicional.'},
+{id:'unaEsc',n:'A.040',a:'Art. 18',t:'Colegio con una sola escalera',d:'Excepción: deben cumplirse todas.',tags:'escalera educacion colegio una sola excepcion evacuacion',
+ v:[['Pisos con actividades comunes','≤ 3'],['Evacuantes por piso','≤ 100'],['Salida de rescate en cada aula','≥ 0.60 × 0.90 m, a ≤ 1.10 m del piso'],['Recorrido','≤ 45 m sin rociadores · ≤ 60 m con']],nota:''},
+{id:'ssEdu',n:'A.040',a:'Art. 20',t:'Servicios higiénicos en educación',d:'Dotación para estudiantes.',tags:'servicio higienico bano inodoro lavatorio urinario educacion colegio escuela',
+ v:[['Inicial: inodoro, lavatorio, urinario','1 cada 25 niños y 1 cada 25 niñas'],['Primaria y secundaria: inodoros','1 c/60 hombres · 1 c/30 mujeres'],['Lavatorios','1 c/30'],['Urinarios','1 c/60 hombres'],['Accesibles','1 lavatorio, 1 inodoro, 1 urinario por piso'],['Corridos de mampostería','0.60 m por posición']],nota:'Se calcula con los estudiantes del turno de mayor concurrencia. Superior, EBA y EBE usan los mismos ratios que secundaria.'},
+/* ---- A.050 ---- */
+{id:'aforoSalud',n:'A.050',a:'Art. 6',t:'Aforo en salud',d:'Coeficientes para evacuación.',tags:'aforo ocupantes salud hospital clinica posta espera consultorio',
+ v:[['Salas de espera','0.8 m²/persona'],['Ambulatorio y diagnóstico','6.0'],['Sector de habitaciones','8.0'],['Servicios auxiliares','8.0'],['Oficinas administrativas','10.0'],['Tratamiento de internos','20.0'],['Depósitos y almacenes','30.0']],nota:''},
+{id:'pasajesSalud',n:'A.050',a:'Art. 13–14',t:'Pasajes, escaleras y rampas en hospital',d:'Anchos mínimos.',tags:'pasaje corredor escalera rampa ancho salud hospital clinica camilla',
+ v:[['Pasajes para pacientes ambulatorios','2.20 m'],['Corredores dentro de una unidad','1.80 m'],['Corredores de personal o carga','1.20 m'],['Escaleras de uso general','1.80 m con pasamanos a ambos lados'],['Escaleras de servicio y emergencia','1.50 m'],['Rampas pacientes / servicio','1.80 / 1.50 m'],['Ascensores','en toda edificación de más de un piso']],nota:''},
+{id:'escSalud',n:'A.050',a:'Art. 14 a',t:'Gradas en hospitales',d:'Paso y contrapaso más cómodos.',tags:'escalera grada paso contrapaso salud hospital',
+ v:[['Paso','0.28 a 0.30 m'],['Contrapaso','0.16 a 0.17 m'],['Distancia del último cuarto de pacientes a la escalera','≤ 25.00 m']],nota:'La A.010 de 2021 pide paso de 0.30 m en salud: usa 0.30 m para cumplir ambas.'},
+{id:'estSalud',n:'A.050',a:'Art. 11',t:'Estacionamientos en hospital',d:'Dotación y reserva accesible.',tags:'estacionamiento salud hospital cama discapacidad',
+ v:[['Dotación','1 vehículo por cada cama'],['Para personas con discapacidad','≥ 5% del total'],['Separados','personal, visitantes y pacientes ambulatorios']],nota:'La A.120 (2023) pide 4% para estacionamientos de uso público; en hospitales aplica el mayor.'},
+{id:'altSalud',n:'A.050',a:'Art. 20',t:'Altura en puestos de salud',d:'Altura libre mínima.',tags:'altura salud puesto posta techo',
+ v:[['Puesto de salud (A.050)','2.60 m'],['Salud en general (A.010, 2021)','2.70 m']],nota:'La A.010 es posterior y más exigente: se recomienda 2.70 m.'},
+/* ---- A.060 ---- */
+{id:'altInd',n:'A.060',a:'Art. 18',t:'Altura en naves industriales',d:'Medida al punto más bajo de la estructura.',tags:'altura industria nave fabrica planta estructura techo',
+ v:[['Ambientes de proceso industrial','≥ 3.00 m'],['Medida hasta','el punto más bajo de la estructura']],nota:''},
+{id:'ssInd',n:'A.060',a:'Art. 19–22',t:'Servicios para trabajadores',d:'Duchas, vestuarios y servicios higiénicos.',tags:'industria trabajadores ducha vestuario servicio higienico bano',
+ v:[['0 a 15 personas','1 L, 1 u, 1 I (H) · 1 L, 1 I (M)'],['16 a 50','2 de cada'],['51 a 100','3 de cada'],['101 a 200','4 de cada'],['Cada 100 adicionales','+1 de cada'],['Duchas','1 cada 10 trabajadores por turno'],['Vestuarios','1.50 m² por trabajador por turno'],['Distancia al SS.HH.','≤ 30 m del puesto más alejado'],['Zonas administrativas','10 m² por persona']],nota:'Agua: 100 L por trabajador por día más la demanda del proceso.'},
+{id:'luxInd',n:'A.060',a:'Art. 8–9',t:'Iluminación y ventilación industrial',d:'Niveles mínimos y ventanas.',tags:'iluminacion lux ventilacion industria fabrica ventana comedor',
+ v:[['Producción','300 lux'],['Oficinas de planta','250 lux · ventanas ≥ 20%'],['Comedor y cocina','220 lux · ventanas ≥ 20% · ventilación ≥ 12%'],['Pasadizos','100 lux'],['SS.HH.','75 lux'],['Depósitos','50 lux']],nota:'Ruido a 5 m del paramento: ≤ 90 dB en zona industrial, ≤ 50 dB junto a vivienda o comercio.'},
+/* ---- A.070 ---- */
+{id:'aforoCom',n:'A.070',a:'Art. 8 · Cuadro 3',t:'Aforo en comercio',d:'m² de área de venta por persona.',tags:'aforo ocupantes comercio tienda restaurante mercado supermercado banco gimnasio galeria centro comercial',
+ v:[['Tienda en 1er piso','2.8 m²/persona'],['Tienda en 2do piso','5.6'],['Restaurante: mesas / cocina','1.5 / 9.3'],['Banco','5.0'],['Gimnasio con / sin máquinas','4.6 / 1.4'],['Supermercado','2.5'],['Tienda por departamentos','3.0'],['Mercado mayorista / minorista','5.0 / 2.0'],['Galería comercial o ferial','2.0'],['Depósitos','27.9']],nota:'En centros comerciales se suma el aforo de cada local. Usa la calculadora para el cálculo completo.'},
+{id:'altCom',n:'A.070',a:'Art. 9',t:'Altura en comercio',d:'Altura libre según el ambiente.',tags:'altura comercio tienda techo cielo raso',
+ v:[['Ambientes de venta','3.00 m'],['Servicios: SS.HH., vestidores, cajas, depósitos','2.40 m'],['Fondo de viga y dintel','≥ 2.10 m']],nota:''},
+{id:'vanosCom',n:'A.070',a:'Art. 10–11',t:'Puertas en comercio',d:'Vanos mínimos.',tags:'puerta vano comercio tienda ingreso',
+ v:[['Altura','2.10 m'],['Ingreso principal','1.00 m'],['Dependencias interiores','0.90 m'],['Servicios higiénicos','0.80 m'],['SS.HH. accesible','0.90 m'],['Desde 1,500 m² techados','ingresos separados de público y mercadería']],nota:'La A.120 (2023) pide 1.00 m en baños accesibles: usa ese valor.'},
+{id:'pasajesCom',n:'A.070',a:'Art. 12',t:'Pasajes en comercio',d:'Ancho mínimo entre góndolas y en galerías.',tags:'pasaje pasillo comercio gondola anaquel galeria centro comercial',
+ v:[['Entre góndolas de 1.20 m de alto','0.90 m'],['Entre góndolas de consumo cotidiano','1.20 m'],['Pasajes secundarios en locales agrupados','2.40 m'],['Pasajes principales','3.00 m']],nota:''},
+/* ---- A.080 ---- */
+{id:'ofi',n:'A.080',a:'Art. 5–7 · 14',t:'Oficinas: lo esencial',d:'Aforo, altura, ventilación y distancia al baño.',tags:'oficina aforo altura ventilacion bano distancia',
+ v:[['Aforo','1 persona cada 9.5 m²'],['Altura libre','2.40 m'],['Ventilación natural','vanos que abren > 10% del área'],['Distancia al SS.HH.','≤ 40 m y máx. 1 piso de diferencia'],['Más de 5,000 m² útiles','estudio de impacto vial'],['Basura','0.01 m³ por m² útil, mín. 6 m²']],nota:''},
+{id:'puertasOfi',n:'A.080',a:'Art. 10',t:'Puertas en oficinas',d:'Vanos mínimos.',tags:'puerta vano oficina ingreso',
+ v:[['Altura','2.10 m'],['Ingreso principal','1.00 m'],['Dependencias interiores','0.90 m'],['Servicios higiénicos','0.80 m']],nota:'Para baños accesibles la A.120 pide 1.00 m.'},
+{id:'ssOfi',n:'A.080',a:'Art. 15 · 18',t:'Servicios higiénicos en oficinas',d:'Dotación por número de empleados.',tags:'servicio higienico bano inodoro lavatorio urinario oficina empleados',
+ v:[['1 a 6 empleados','1 L, 1 u, 1 I mixto'],['7 a 20','1L 1u 1I (H) + 1L 1I (M)'],['21 a 60','2 de cada'],['61 a 150','3 de cada'],['Cada 60 adicionales','+1 de cada'],['Accesible','desde que se exigen 3 aparatos, uno accesible']],nota:''},
+{id:'luxOfi',n:'A.080',a:'Art. 4',t:'Iluminación en oficinas',d:'Niveles recomendables.',tags:'iluminacion lux oficina',
+ v:[['Áreas de trabajo','250 lux'],['Vestíbulos','150 lux'],['Circulaciones y ascensores','100 lux'],['Servicios higiénicos','75 lux'],['Estacionamientos','30 lux']],nota:''},
+/* ---- A.090 ---- */
+{id:'aforoComu',n:'A.090',a:'Art. 11',t:'Aforo en servicios comunales',d:'Iglesias, museos, bibliotecas, municipalidades…',tags:'aforo ocupantes comunales iglesia templo culto museo biblioteca asilo municipalidad reunion',
+ v:[['Espectadores de pie','0.25 m²/persona'],['Ambientes de reunión','1.0'],['Recintos de culto','1.0'],['Salas de exposición','3.0'],['Biblioteca: salas de lectura','4.5'],['Asilos y orfanatos','6.0'],['Oficinas administrativas','10.0'],['Biblioteca: área de libros','10.0'],['Estacionamientos','16.0']],nota:''},
+{id:'escComu',n:'A.090',a:'Art. 7 · 9 · 14',t:'Circulación y servicios en comunales',d:'Escaleras, ascensores y ventilación.',tags:'escalera ascensor comunales iglesia museo municipalidad emergencia',
+ v:[['3 o más pisos y plantas > 500 m²','escalera de emergencia adicional'],['4 o más pisos','ascensor de pasajeros'],['Vanos que abren','> 10% del área'],['Distancia al SS.HH.','≤ 30 m'],['Más de 500 personas','estudio de impacto vial']],nota:''},
+{id:'estComu',n:'A.090',a:'Art. 17',t:'Estacionamientos en comunales',d:'Dotación mínima.',tags:'estacionamiento comunales iglesia museo',
+ v:[['Personal','1 cada 6 personas'],['Público','1 cada 10 personas'],['Locales de asientos fijos','1 cada 15 asientos'],['Accesibles (A.090)','3.80 × 5.00 m, 1 cada 50']],nota:'La A.120 (2023) es posterior: 4% del total y 3.70 m de ancho.'},
+/* ---- A.100 ---- */
+{id:'aforoRec',n:'A.100',a:'Art. 7',t:'Aforo en recreación y deportes',d:'Discotecas, casinos, estadios, teatros…',tags:'aforo ocupantes recreacion deportes discoteca casino estadio coliseo teatro cine piscina',
+ v:[['Graderías deportivas con asiento','0.5 m²/persona'],['Teatros, cines, conciertos','0.7'],['Discotecas y salas de baile','1.0'],['Casinos','2.0'],['Vestuarios y camerinos','3.0'],['Piscinas techadas','4.5'],['Administración','10.0'],['Depósitos','40.0']],nota:'Se puede sustentar con el conteo exacto en su máxima ocupación.'},
+{id:'butacas',n:'A.100',a:'Art. 12',t:'Filas de butacas en teatros y estadios',d:'Separación entre filas según el ancho del asiento.',tags:'butaca asiento fila teatro cine auditorio estadio coliseo espectadores',
+ v:[['Salas: butaca de 0.60 a ejes','0.90 m entre filas'],['Salas: butaca de 0.70 a ejes','1.00 m entre filas'],['Última fila a la boca del escenario','≤ 30.00 m'],['Estadios sin espaldar, 0.50 a ejes','0.80 m'],['Estadios con espaldar 0.55 / 0.60','0.85 m']],nota:'En salas las butacas son abatibles y con apoyabrazos.'},
+{id:'estadio',n:'A.100',a:'Art. 14–16',t:'Tribunas, escaleras y salidas',d:'Pasajes y escaleras para el público.',tags:'tribuna estadio coliseo pasaje escalera salida emergencia graderia',
+ v:[['Pasaje transversal o longitudinal','≥ 1.20 m, cada 20 filas como máx.'],['Asientos entre pasajes','28 · 26 · 24 según tipo de butaca'],['Escaleras de público: paso','≥ 0.30 m'],['Ancho de tramos y bocas','múltiplos de 0.60 m'],['Tramos > 2.40 m','pasamano central'],['Parantes de baranda','0.13 m a ejes'],['Salidas de emergencia','desde 100 personas en salas y centros de diversión']],nota:''},
+{id:'auxRec',n:'A.100',a:'Art. 9',t:'Primeros auxilios en recreación',d:'Camillas o espacios de atención.',tags:'primeros auxilios camilla estadio coliseo gimnasio espectaculos',
+ v:[['Estadios','1 camilla cada 2,500 espectadores'],['Coliseos cerrados','1 cada 1,000'],['Espectáculos no deportivos','1 espacio cada 500'],['Gimnasios y prácticas','1 cada 50 personas']],nota:''},
+/* ---- A.110 ---- */
+{id:'term',n:'A.110',a:'Art. 3',t:'Terminales y estaciones',d:'Condiciones de habitabilidad del transporte.',tags:'terminal aeropuerto estacion transporte bus espera pasaje vano',
+ v:[['Altura de ambientes de espera','≥ 3.00 m'],['Pasajes interiores de uso público','≥ 1.20 m'],['Vanos de acceso','≥ 1.80 m'],['Pisos','antideslizantes'],['Circulación de pasajeros','separada de la de carga']],nota:'Se complementa con los reglamentos del MTC.'},
+/* ---- A.120 ---- */
+{id:'ingresos',n:'A.120',a:'Art. 4',t:'Ingresos y puertas accesibles',d:'Vanos y puertas consecutivas.',tags:'puerta ingreso acceso accesible discapacidad silla ruedas vano automatica giratoria',
+ v:[['Vano de puertas','≥ 1.00 m'],['Puertas de dos hojas','una da continuidad a la ruta accesible'],['Entre dos puertas batientes abiertas','≥ 1.20 m'],['Rejillas en el ingreso','espaciamiento ≤ 0.013 m'],['Puerta giratoria','exige otra puerta accesible'],['Cerradura','a ≤ 1.20 m, tipo palanca']],nota:'La versión 2023 unificó todas las puertas en 1.00 m.'},
+{id:'vidrio',n:'A.120',a:'Art. 4 f–g',t:'Puertas de vidrio: indicadores',d:'Bandas de contraste para que se vean.',tags:'puerta vidrio cristal mampara indicador contraste banda tirador',
+ v:[['Indicador bajo (niños, talla baja)','0.30 m al eje'],['Indicador medio','0.90 a 1.00 m al eje'],['Indicador alto','1.30 a 1.40 m al eje'],['Si es discontinuo','separación ≤ 0.20 m'],['Tirador','Ø 0.04–0.05, a ≤ 1.20 m']],nota:''},
+{id:'desnivel',n:'A.120',a:'Art. 5 c–e',t:'Cambios de nivel en el piso',d:'Cuándo basta un canto y cuándo hace falta rampa.',tags:'desnivel cambio nivel piso borde bisel rampa alfombra rejilla',
+ v:[['Hasta 0.006 m','vertical, sin tratamiento'],['De 0.006 a 0.013 m','biselado'],['Más de 0.013 m','rampa'],['Rejillas en el piso','no pasa esfera de 0.013 m'],['Alfombras','grosor ≤ 0.013 m, fijas']],nota:''},
+{id:'circAcc',n:'A.120',a:'Art. 5 f–k',t:'Ruta accesible y circulaciones',d:'Ancho, altura y espacios de giro.',tags:'circulacion pasadizo pasillo corredor ruta accesible giro silla ruedas ancho',
+ v:[['Ancho libre','≥ 0.90 m (o el del aforo)'],['Espacio de giro','1.50 × 1.50 m cada 25 m'],['Altura libre','≥ 2.10 m'],['Objetos adosados','sobresalen ≤ 0.15 m o detectables con bastón (0.10–0.30 m)'],['Puerta que invade la ruta','debe abrir 180°']],nota:''},
+{id:'rampa120',n:'A.120',a:'Art. 6',t:'Rampas accesibles',d:'Pendiente según el desnivel, tramos y descansos.',tags:'rampa pendiente inclinacion silla ruedas discapacidad accesible desnivel descanso',
+ v:[['Desnivel hasta 0.30 m','pendiente ≤ 10%'],['Desnivel de 0.31 a 0.72 m','pendiente ≤ 8%'],['Ancho mínimo','1.00 m incluyendo pasamanos'],['Longitud máxima del tramo','9.00 m'],['Descanso','1.50 m de largo'],['Descansos con giro, aforo > 500','1.50 × 1.50 m (Ø 1.20 si < 500)'],['Pendiente transversal','< 2%'],['Rampas > 3.00 m','barandas en lados libres'],['Bajo la rampa con < 2.10 m','protección a 0.85–0.90 m']],nota:'Podotáctil de alerta al inicio y al final, en todo el ancho. Puede reemplazarse por medios mecánicos.'},
+{id:'pasam',n:'A.120',a:'Art. 7',t:'Pasamanos y barandas',d:'Doble pasamanos en rampas y protección de bordes.',tags:'pasamanos baranda barandal parapeto rampa borde caida rodapie',
+ v:[['Pasamanos superior','0.85 a 0.90 m al eje'],['Pasamanos inferior','0.25 m por debajo del superior'],['Sección','Ø 0.04 a 0.05 m'],['Separación de la pared','0.04 a 0.05 m'],['Prolongación al inicio y final','0.20 m horizontal'],['Borde con caída > 0.55 m','baranda ≥ 1.00 m al eje'],['Elemento de protección inferior','a 0.15 m del piso o sardinel']],nota:''},
+{id:'ascensor',n:'A.120',a:'Art. 8',t:'Ascensores accesibles',d:'Cabina, puertas y espacio de llegada.',tags:'ascensor elevador cabina puerta boton botonera braille espejo',
+ v:[['Cabina en vivienda','1.00 × 1.25 m'],['Cabina de uso público','1.20 × 1.40 m'],['Al menos una cabina','1.50 × 1.40 m'],['Puerta hasta 600 kg','0.80 m'],['Puerta de más de 600 kg','0.90 m'],['Botoneras','0.90 a 1.35 m, con braille'],['Frente a la puerta','giro Ø 1.50 m'],['Escalera frente al ascensor','≥ 2.00 m'],['Pasamanos','0.85–0.90 m, a 0.04–0.05 de la pared'],['Espejo en cabinas < 1.50 × 1.50','desde 0.40 m hasta ≥ 1.35 m']],nota:''},
+{id:'plataforma',n:'A.120',a:'Art. 9',t:'Plataformas elevadoras',d:'Para desniveles pequeños.',tags:'plataforma elevadora salvaescaleras desnivel elevador',
+ v:[['Desnivel máximo','1.50 m'],['Plataforma','0.80 × 1.20 m mínimo'],['Puertas o barreras','0.85 a 0.90 m'],['Frente al ingreso y salida','1.50 × 1.50 m (1.20 junto a la ruta)']],nota:''},
+{id:'alcance',n:'A.120',a:'Art. 10',t:'Altura de objetos al alcance',d:'Desde una silla de ruedas.',tags:'alcance altura objetos silla ruedas interruptor timbre casillero',
+ v:[['Alcance frontal','0.40 a 1.20 m'],['Alcance lateral','0.25 a 1.35 m'],['Interruptores y timbres','≤ 1.35 m'],['Casilleros (mitad de ellos)','apertura entre 0.40 y 1.20 m']],nota:'Se pueden usar otras alturas con un estudio antropométrico.'},
+{id:'mostrador',n:'A.120',a:'Art. 11',t:'Mostradores, mesas y asientos',d:'Mobiliario de atención y espera.',tags:'mostrador ventanilla caja mesa escritorio mobiliario asiento espera',
+ v:[['Ventanilla o mostrador (al menos uno)','≥ 0.80 m ancho · ≤ 0.80 m alto'],['Espacio inferior libre','≥ 0.75 m alto · ≥ 0.40 m fondo'],['Mesas accesibles','0.80 m alto · 0.75 libre'],['Asientos de espera','alto y fondo 0.45 a 0.50 m'],['Zonas de espera','cada 50 m como máximo'],['Elementos de almacenaje accesibles','3% o uno de cada tipo']],nota:''},
+{id:'lavat',n:'A.120',a:'Art. 14',t:'Lavatorio accesible',d:'Altura, espacio libre y grifería.',tags:'lavatorio lavamanos bano accesible discapacidad griferia espejo',
+ v:[['Borde superior','0.85 m'],['Espacio libre inferior','0.75 m de alto'],['Área libre al frente','0.80 × 1.20 m'],['Entre lavatorio accesible y el contiguo','0.90 m entre ejes'],['Grifería de palanca o aleta','a ≤ 0.35 m del borde'],['Carga','100 kg vertical']],nota:''},
+{id:'inodoroP',n:'A.120',a:'Art. 13 · 15',t:'Cubículo de inodoro accesible (planta)',d:'Dimensiones y transferencia lateral.',tags:'inodoro wc bano accesible discapacidad cubiculo transferencia barras giro sshh',
+ v:[['Cubículo','1.50 × 2.00 m mínimo'],['Espacio de giro','Ø 1.50 m'],['Transferencia lateral','0.80 × 1.20 m'],['Eje del inodoro junto al muro','a 0.40 m'],['Barra abatible','a 0.40 m del eje'],['Barras','Ø 0.032–0.051 · largo ≥ 0.60'],['Puerta','vano ≥ 1.00 m, sin invadir el giro']],nota:'Al menos un inodoro, un lavatorio y un urinario accesibles en cada piso donde se exijan servicios.'},
+{id:'inodoroE',n:'A.120',a:'Art. 15 d–e',t:'Inodoro accesible (alturas)',d:'Asiento y barras.',tags:'inodoro wc bano accesible altura asiento barras',
+ v:[['Tapa del asiento','0.45 a 0.50 m'],['Barras','0.25 m sobre el asiento, a 0.75 m del piso'],['Portarrollo','a ≤ 0.40 m del inodoro']],nota:''},
+{id:'urinario',n:'A.120',a:'Art. 16',t:'Urinario accesible',d:'Borde, barras y espacio libre.',tags:'urinario bano accesible barras',
+ v:[['Borde','≤ 0.40 m sobre el piso'],['Espacio libre bajo el borde','0.25 m de alto · 0.15 m de fondo'],['Barras verticales','a 0.30 m del eje, a ambos lados'],['Barras en pared','entre 0.70 y 1.30 m'],['Libre al frente','0.80 × 1.20 m'],['Separadores','con > 0.75 m libres'],['Descarga','entre 0.70 y 1.20 m']],nota:''},
+{id:'ducha',n:'A.120',a:'Art. 17',t:'Ducha accesible',d:'Medidas, asiento y grifería.',tags:'ducha bano accesible asiento barras sardinel',
+ v:[['Ducha','0.90 × 1.20 m, entre tres paredes'],['Espacio libre adyacente','1.50 × 1.50 m'],['Asiento rebatible','0.45–0.50 fondo · 0.50 ancho · 0.45–0.50 alto'],['Grifería','a 1.20 m'],['Barras','0.70 a 0.75 m'],['Sardinel','no · chaflán ≤ 0.13 m'],['Ducha teléfono','manguera ≥ 1.50 m']],nota:''},
+{id:'accesorios',n:'A.120',a:'Art. 18',t:'Accesorios, ganchos y espejos',d:'Alturas en servicios higiénicos.',tags:'accesorios toallero jabonera espejo gancho cambiador bano',
+ v:[['Accesorios','entre 0.40 y 1.20 m'],['Ganchos de 0.12 m','uno a 1.60 m y otro a 0.90–1.35 m'],['Espejo sobre lavatorio a > 0.90 m','inclinado 10°'],['Espejo bajo','borde inferior ≥ 0.40 m'],['Barras','Ø 0.032–0.051, a 0.04–0.05 de la pared, 120 kg'],['Cambiador de bebés','a 0.85 m, libre 0.75 m debajo']],nota:''},
+{id:'estacAcc',n:'A.120',a:'Art. 21 · 23',t:'Estacionamiento accesible',d:'Dimensiones y ruta peatonal.',tags:'estacionamiento cochera parqueo discapacidad accesible silla ruedas reservado',
+ v:[['Individual','3.70 m de ancho'],['Dos accesibles continuos','6.20 m'],['Largo','5.00 m'],['Altura libre','2.10 m'],['Franja peatonal','≥ 0.80 m hasta el acceso'],['Bolardos','separación ≥ 0.90 · altura ≥ 0.80'],['Pavimento','variación ≤ 0.06 m']],nota:'Lo más cerca posible del ingreso accesible. Si está en sótano, con ascensor.'},
+{id:'dotEst',n:'A.120',a:'Art. 20',t:'Cantidad de estacionamientos accesibles',d:'Dotación en estacionamientos de uso público.',tags:'estacionamiento accesible discapacidad cantidad dotacion porcentaje',
+ v:[['De 1 a 500','4% del total (redondear al entero mayor)'],['De 501 a más','1 por cada 100 adicionales']],nota:'Se cuentan dentro del total exigido. La A.080 y la A.090 (2006) decían 1 cada 50; rige la A.120 de 2023. Usa la calculadora.'},
+{id:'espect',n:'A.120',a:'Art. 11 · 26',t:'Espacios para silla de ruedas en espectadores',d:'Auditorios, estadios y zonas de espera.',tags:'espectadores auditorio teatro cine estadio silla ruedas espacio reservado asiento graderia tribuna',
+ v:[['Espacio reservado','0.90 × 1.20 m'],['Cantidad','1 por los primeros 50 + 1% desde el asiento 51'],['Menos de 50 asientos','al menos 1'],['Asientos con apoyabrazos','2% del total'],['Aforo > 500','un asiento de 0.80 m de ancho'],['Ubicación','junto a un asiento, cerca de accesos y salidas']],nota:'Si hay escenario, debe ser accesible desde la sala.'},
+{id:'comens',n:'A.120',a:'Art. 25',t:'Espacios accesibles para comensales',d:'Restaurantes y comedores.',tags:'comensales restaurante comedor mesa accesible cafeteria',
+ v:[['Hasta 20 comensales','1 espacio'],['21 a 50','2'],['51 a 100','3'],['Más de 100','3% (redondeo al más cercano)'],['Mesa','0.80 alto · 0.75 libre · 0.40 fondo']],nota:''},
+{id:'hospAcc',n:'A.120',a:'Art. 27',t:'Habitaciones accesibles en hospedaje',d:'Cantidad y equipamiento.',tags:'hotel hospedaje habitacion accesible discapacidad',
+ v:[['Cantidad','1 por las primeras 50 + 1% desde la 51'],['Menos de 50','al menos 1'],['Armarios, enchufes, controles','entre 0.40 y 1.20 m'],['Alarmas','visuales y sonoras'],['En su piso','SS.HH. accesibles de cada tipo']],nota:'Deben ser similares a las demás habitaciones de su categoría. Se priorizan en el piso de ingreso.'},
+{id:'vivAcc',n:'A.120',a:'Art. 28',t:'Accesibilidad en edificios de vivienda',d:'Áreas comunes de multifamiliares y conjuntos.',tags:'vivienda multifamiliar accesibilidad puerta ingreso ruta rampa',
+ v:[['Puertas principales','1.00 m'],['Puertas interiores','0.90 m'],['Rutas exteriores','≥ 0.90 m, antideslizantes'],['Circulaciones > 25 m','giro 1.50 × 1.50 m'],['Vestíbulo de ingreso','accesible con rampa o medio mecánico'],['Manijas','palanca, a ≤ 1.20 m']],nota:''},
+{id:'braille',n:'A.120',a:'Art. 29 a–c',t:'Señalización braille y de baños',d:'Alturas y posición de las placas.',tags:'senal senalizacion braille placa letrero ciego visual bano',
+ v:[['Placa braille','0.90 a 1.35 m'],['Posición','lado de la manija, a 0.10 m del marco'],['Señal de SS.HH. accesible','0.15 × 0.15 m a 1.40 m'],['Podotáctil','contrastante, ≤ 0.06 m sobre el piso'],['Plano háptico','en ingresos con aforo > 500']],nota:''},
+{id:'senalEst',n:'A.120',a:'Art. 29 e–f',t:'Señalización de estacionamiento accesible',d:'Letreros y símbolo en el piso.',tags:'senal senalizacion estacionamiento letrero poste sia simbolo',
+ v:[['Letrero en poste','0.40 × 0.60 m mínimo'],['Letrero de prohibición','0.40 × 0.40 m + 0.25 m'],['Borde inferior','a 2.10 m'],['Símbolo en el piso','1.60 × 1.60 m']],nota:'Al menos uno con el letrero de la Ley 28084.'},
+{id:'refugio',n:'A.120',a:'Art. 30',t:'Área de refugio accesible',d:'Para comercio con aforo por piso > 500.',tags:'refugio evacuacion emergencia silla ruedas comercio pulsador panico',
+ v:[['Espacio para silla de ruedas','0.80 × 1.20 m'],['Espacio para persona a pie','0.80 × 0.60 m'],['Ubicación','cada planta sin rampa, en área a prueba de fuego y humos'],['Intercomunicador','sonoro y visual'],['Pulsadores en baños y vestidores accesibles','a 0.40 y 1.20 m']],nota:''},
+/* ---- A.130 ---- */
+{id:'modulos',n:'A.130',a:'Art. 22',t:'Ancho de puertas y rampas de evacuación',d:'Cálculo por ocupantes y módulos de 0.60 m.',tags:'evacuacion puerta rampa ancho calculo modulo ocupantes aforo salida emergencia',
+ v:[['Factor','0.005 m por persona del piso que sirve'],['Redondeo','hacia arriba, en módulos de 0.60 m'],['Puerta que entrega a escalera de evacuación','≥ 1.00 m']],nota:'Ejemplo: 250 personas × 0.005 = 1.25 m → 3 módulos = 1.80 m. Usa la calculadora.'},
+{id:'anchosEvac',n:'A.130',a:'Art. 22–23',t:'Ancho de escaleras y pasajes de evacuación',d:'Factores por persona y mínimos.',tags:'evacuacion escalera pasaje ancho calculo factor ocupantes',
+ v:[['Escaleras','0.008 m por persona del piso'],['Escaleras de evacuación','≥ 1.20 m'],['Pasajes de circulación','mismo cálculo que puertas, ≥ 1.20 m'],['Oficinas, pasajes con < 50 personas','0.90 m'],['Escaleras más anchas','una baranda por cada dos módulos de 0.60']],nota:''},
+{id:'antipanico',n:'A.130',a:'Art. 5–8',t:'Puertas de evacuación y barra antipánico',d:'Apertura, fuerza y herrajes.',tags:'puerta evacuacion barra antipanico cerradura manija empuje salida emergencia',
+ v:[['Apertura','desde adentro por simple empuje'],['Giro hacia la evacuación','si el ambiente tiene > 50 personas'],['Barra antipánico obligatoria','> 100 personas · reunión > 50 · salud · alto riesgo > 5'],['Altura de la barra','30" a 44" (0.76 a 1.12 m)'],['Fuerza para destrabar','15 lb'],['Fuerza para empujar','≤ 30 lb'],['Puertas cortafuego','3/4 de la resistencia del muro, con cierrapuertas']],nota:''},
+{id:'emergLuz',n:'A.130',a:'Art. 39–41',t:'Señalización e iluminación de emergencia',d:'Niveles y autonomía.',tags:'senal senalizacion salida iluminacion emergencia luz lux bateria evacuacion',
+ v:[['Iluminación de emergencia','≥ 10 lux al nivel del suelo'],['Autonomía','1 ½ hora'],['Transferencia automática','≤ 10 s'],['Señales','iluminadas con 50 lux'],['Unidades autónomas en rutas','60 min'],['Ascensores','señal «No usar en caso de emergencia»']],nota:'Las señales siguen la NTP 399.010-1.'},
+{id:'medios',n:'A.130',a:'Art. 15–18',t:'Qué cuenta como medio de evacuación',d:'Y qué no.',tags:'evacuacion medio ascensor escalera mecanica caracol rampa gato',
+ v:[['Cuentan','pasajes, escaleras integradas y de evacuación, salidas'],['Rampas','si la pendiente es ≤ 12%'],['No cuentan','ascensores, escaleras mecánicas, escalera de gato'],['Caracol','solo industria hasta 5 personas o dentro de un dúplex'],['Áreas de refugio','1 h hasta 3 niveles · 2 h desde 4 niveles']],nota:''},
+{id:'salud130',n:'A.130',a:'Art. 24 · 88',t:'Evacuación en salud y asilos',d:'Factores más exigentes sin rociadores.',tags:'evacuacion salud hospital asilo factor escalera puerta camilla',
+ v:[['Escaleras sin rociadores','0.015 m por persona'],['Puertas y rampas sin rociadores','0.013 m por persona'],['Escaleras','deben permitir el giro de una camilla']],nota:''},
+/* ---- A.140 ---- */
+{id:'patri',n:'A.140',a:'Art. 9',t:'Obra nueva en zona monumental',d:'Altura, volumetría y acabados.',tags:'patrimonio monumental historico centro historico obra nueva altura fachada azotea',
+ v:[['Altura','la dominante de los monumentos del entorno'],['Colinda con dos edificios más altos (zona monumental)','promedio de ambos a plomo de fachada'],['Volumen','alineado al límite de propiedad y al perfil predominante'],['Azotea en sierra y selva','≤ 30% del piso superior, no visible desde la calle'],['Carpintería de madera','acabado mate, según cartilla de colores']],nota:'Si existe plan o reglamento específico del centro histórico, prima ese instrumento.'},
+{id:'patriAcc',n:'A.140',a:'Art. 12–13',t:'Accesibilidad y seguridad en patrimonio',d:'Cuando no se puede aplicar la A.120 completa.',tags:'patrimonio monumento accesibilidad rampa salvaescaleras reversible seguridad incendio',
+ v:[['Ingreso','al menos uno accesible desde la acera'],['Desniveles','rampa, o salvaescaleras, elevador u otra solución reversible'],['Señalización','mapa háptico, macrotipo, braille, pictogramas'],['Seguridad','pueden usarse códigos internacionales para estructuras históricas']],nota:''}
+];
+{const az=D.azotea,as=D.ascObl,es=D.estac;D.azotea=az('1.80');D.azoViv=az('2.10');D.ascObl=as('');D.ascViv=as('acceso al 5º piso');D.estacPriv=es(2.40,2.70,6.00,'uso privado');D.estacPub=es(2.50,3.00,6.50,'uso público')}
+F.forEach(f=>{f.g=D[f.id];if(!f.g)throw new Error('sin diagrama '+f.id)});
+
+/* ================= TEORÍA ================= */
+/* EXP: [qué es y por qué, cómo se aplica o ejemplo] */
+const EXP={
+alt010:['La altura libre es la distancia entre el piso terminado y el cielo raso. Se exige más altura donde hay más gente o más tiempo de permanencia, para que el aire se renueve y el espacio no resulte opresivo.','Ejemplo: en una oficina el falso cielo raso no puede quedar por debajo de 2.40 m; una viga puede bajar hasta 2.10 m. Si la vivienda está en zona fría o cálida, revisa la zona bioclimática.'],
+escalera:['El contrapaso es la altura de cada grada y el paso es la parte donde se apoya el pie. Un contrapaso bajo y un paso amplio hacen la escalera cómoda y segura; por eso el paso mínimo crece en usos con más público.','Ejemplo: para 2.70 m de piso a piso, 2.70 ÷ 0.18 = 15 contrapasos de 0.18 m. En una oficina cada paso medirá al menos 0.28 m. Con 15 contrapasos hay 14 pasos: no se pasa de 17, así que no hace falta descanso.'],
+escProt:['Una escalera protegida es una caja cerrada con muros y puertas resistentes al fuego donde el humo no entra. Funciona como «lugar seguro»: al llegar a su puerta la persona ya está a salvo y puede bajar hasta la calle.','Se exige cuando el recorrido de evacuación supera 45 m sin rociadores o 60 m con rociadores. La resistencia al fuego se expresa en minutos: cuánto tiempo aguanta el muro o la puerta sin dejar pasar fuego.'],
+tiposEsc:['Hay cinco formas de impedir que el humo entre a la escalera: un vestíbulo que se ventila (B1), aire a presión dentro de la caja (B2), una escalera abierta al exterior (B3), una caja cerrada con rociadores (B4) o la combinación de dos tipos (B5).','Elige según la altura del edificio y su uso. Por ejemplo, la presurizada (B2) no se permite en vivienda, y la cerrada (B4) solo sirve hasta 15 m con todo el edificio protegido por rociadores.'],
+nEsc:['Si un piso tiene una sola escalera y esta se llena de humo, nadie puede salir. Por eso la regla general es tener dos escaleras, ubicadas en direcciones opuestas.','Mide el recorrido desde el punto más alejado. Si dos escaleras están demasiado juntas, un mismo incendio puede bloquear ambas: por eso se separan al menos un tercio del recorrido máximo.'],
+pasajes010:['Es el espacio libre entre muros para circular. El mínimo depende de cuánta gente pasa y de qué lleva: en salud se exige más porque circulan camillas y sillas de ruedas.','Primero calcula el ancho por evacuación (A.130) y compáralo con este cuadro: usa el mayor de los dos. Un extintor o una caja de pase en la pared pueden ocupar hasta 0.15 m.'],
+evac:['Es el camino que recorre una persona desde el punto más lejano del piso hasta un lugar seguro. Si el camino es largo, el humo la alcanza antes de salir; los rociadores frenan el fuego y por eso permiten recorridos más largos.','Mídelo por donde realmente se camina, rodeando muebles y muros, no en línea recta. Si pasa de 45 m (o 60 m con rociadores) necesitas otra salida o una escalera protegida más cerca.'],
+rampa010:['La pendiente es cuánto sube la rampa por cada metro que avanza. 12% significa que sube 12 cm por cada metro horizontal.','Longitud = desnivel ÷ pendiente. Para subir 0.60 m al 12% necesitas 0.60 ÷ 0.12 = 5.00 m de rampa. Si la rampa es para personas con discapacidad, usa los valores más suaves de la A.120.'],
+baranda:['La baranda evita caídas en bordes altos. Su altura debe superar el centro de gravedad de un adulto, y sus elementos deben estar tan juntos que un niño no pueda meter la cabeza (esfera de 0.15 m).','Se exige cuando el borde está a más de 1.00 m sobre el suelo de abajo. En un balcón de un 5º piso (más de 11 m de caída) la baranda sube a 1.10 m.'],
+puertasEvac:['En una emergencia la gente empuja hacia la salida. Si la puerta abre hacia adentro, la presión de la multitud la mantiene cerrada; por eso cuando pasan muchas personas debe abrir en el sentido de la evacuación.','Si una puerta en un pasillo de evacuación queda abierta y tapa más de la mitad del paso, se convierte en un obstáculo: debe girar 180° para quedar pegada a la pared.'],
+volado:['Un volado es la parte de la fachada que sobresale sobre el retiro, como un balcón o una losa en voladizo. Se limita para que no invada el espacio del retiro ni sea un riesgo para quien pasa debajo.','Ejemplo: sobre un retiro frontal puedes volar 0.50 m un ambiente cerrado y 0.80 m un balcón abierto, siempre por encima de 2.30 m.'],
+azotea:['La azotea es el techo usable del último piso. Se puede techar parcialmente sin que cuente como piso adicional, siempre que no se vea desde la calle como un piso más.','Por eso lo techado se retira 2.50 m de la fachada y no pasa de la mitad del área. El parapeto alto hacia los vecinos protege su privacidad.'],
+ochavo:['El ochavo es el corte en diagonal de la esquina de un lote. Permite que los conductores vean a los peatones y a los otros vehículos al llegar al cruce.','Si una de las calles tiene menos de 3.00 m entre la pista y el lote, se corta la esquina en una diagonal de al menos 3.00 m, sin muros ni objetos hasta 2.30 m de alto.'],
+emerg:['Cuando un proyecto tiene varios edificios separados, una ambulancia o un camión de bomberos debe poder acercarse. Si el edificio está lejos de la calle, la atención llega tarde.','Ningún ingreso puede quedar a más de 25 m de la vía pública sin un acceso vehicular con espacio para que el vehículo maniobre.'],
+altPisos:['Cuando el certificado de parámetros indica la altura en pisos (por ejemplo, «5 pisos»), hay que traducirla a metros para evitar edificios con pisos exageradamente altos.','Ejemplo: 5 pisos en zona residencial = 5 × 3.00 = 15.00 m como máximo, medidos desde el punto más alto de la vereda.'],
+retiro:['El retiro es la franja entre el límite del lote y la fachada que debe quedar libre. Mantiene la iluminación y el perfil de la calle, pero se permiten elementos bajos que no afectan esa función.','Todo lo que construyas en el retiro (cisterna, caseta, terraza) debe quedar por debajo de 1.50 m sobre la vereda.'],
+estacPriv:['El cajón de estacionamiento es el rectángulo donde se estaciona un auto. Cuando hay un muro o columna a cada lado se necesita más ancho para abrir las puertas; por eso el individual es más ancho que el de una fila.','Además del cajón, deja 6.00 m de pasillo detrás para maniobrar marcha atrás.'],
+estacPub:['En usos de alta rotación (tiendas, clínicas) los autos entran y salen todo el día y los conductores no conocen el lugar. Por eso los cajones y pasillos son más amplios que en uso privado.','Usa 2.50 m por cajón en filas de tres o más y 6.50 m de pasillo detrás.'],
+accVeh:['El ancho del ingreso vehicular depende de cuántos autos entran y salen: con muchos autos se necesitan dos carriles para que no se formen colas en la calle.','La rampa no puede empezar en el límite del lote: los primeros 3.00 m son casi planos (≤ 6%) para que el conductor vea la vereda antes de salir.'],
+bici:['Son los espacios mínimos para estacionar bicicletas y motos sin que estorben la circulación.','Ubícalos a menos de 50 m del acceso, con un soporte para asegurar la bicicleta.'],
+ducto:['Un baño sin ventana se ventila por un ducto que lleva el aire viciado hacia arriba. Su sección depende de cuántos inodoros ventilan por él en cada piso.','Ejemplo: 6 inodoros por piso × 0.036 = 0.22 m², menos que el mínimo: se usan 0.24 m² (unos 0.49 × 0.49 m).'],
+basura:['El ducto de basura permite botar las bolsas desde cada piso hasta un cuarto de almacenamiento. Por ser un tubo vertical, puede llevar fuego entre pisos, de ahí la exigencia de resistencia al fuego.','La boca se pone a 0.80 m del piso para usarla sin agacharse, dentro de un espacio propio con puerta.'],
+residuos:['El cuarto de basura debe tener espacio para lo que se genera en un día, con contenedores para separar los reciclables.','Ejemplo: un edificio de 80 habitantes genera 80 × 4 = 320 litros por día.'],
+ascObl:['A partir de cierta altura subir a pie es una barrera para personas mayores, con discapacidad o con carga. Por eso el ascensor deja de ser opcional.','Mide desde el nivel de ingreso hasta el piso más alto de circulación común. Si supera 12.00 m, el ascensor es obligatorio.'],
+ss50:['Los servicios higiénicos de uso común no deben estar demasiado lejos y deben ser fáciles de limpiar y seguros contra resbalones.','Mide el recorrido real desde el punto más lejano del piso. Las normas de cada uso pueden pedir menos distancia (40 m en oficinas, 30 m en industria).'],
+vent010:['La ventilación natural renueva el aire con aire exterior; la iluminación natural reduce el gasto de energía. Todo ambiente debe tener al menos una abertura al exterior.','Baños, depósitos, sótanos y pasillos pueden ventilarse por medios mecánicos o ductos.'],
+eiv:['Un proyecto grande atrae muchos vehículos y puede congestionar las calles. El plan de mitigación vial muestra cómo se resolverán, dentro del lote, la entrada, la salida y las colas de autos.','Si tu proyecto está en la lista, prepara planos y una memoria con la solución de accesos, firmados por un arquitecto o un ingeniero civil.'],
+areaViv:['Es el área techada más pequeña que puede tener una vivienda para que alguien pueda descansar, asearse y, en el caso de familias, cocinar y reunirse.','Un mini departamento para una persona puede tener 16 m²; un departamento para una familia, al menos 40 m².'],
+densidad:['La densidad indica cuántas personas se considera que viven en una vivienda según su número de dormitorios. Sirve para calcular servicios, residuos y aforo.','Ejemplo: un edificio con 10 departamentos de 3 dormitorios aloja 10 × 4 = 40 personas.'],
+altViv:['Es la altura libre mínima dentro de la vivienda. En baños se acepta menos porque se ocupan poco tiempo.','En un techo inclinado la parte baja puede llegar a 1.80 m, siempre que el promedio de la habitación cumpla con 2.30 m.'],
+puertasViv:['Son los anchos de vano mínimos para que pasen las personas y los muebles. El vano es el hueco en el muro, sin contar el marco.','Ejemplo: dormitorio 0.80 m, baño 0.70 m. Si el edificio debe ser accesible, las puertas de las áreas comunes miden 0.90 m (interiores) y 1.00 m (principal).'],
+ventana:['Las ventanas iluminan y ventilan. Su tamaño se calcula como porcentaje del área del piso de la habitación.','Ejemplo: un dormitorio de 12 m² necesita vanos de 1.20 m² (10%), de los cuales al menos 0.60 m² deben abrirse (5%).'],
+pozoUni:['El pozo de luz es un patio interior que lleva luz y aire a los ambientes que no dan a la calle. Debe tener un ancho mínimo para que la luz llegue al fondo.','Mide la distancia perpendicular desde la ventana hasta el muro de enfrente: 2.00 m para dormitorios y salas, 1.80 m para cocinas.'],
+pozoMulti:['En edificios altos el pozo de luz debe ser más ancho porque la luz tiene que bajar más. El ancho se calcula como porcentaje de la altura, por tramos de 18 m.','Ejemplo: 21 m de alto, dormitorios, pozo con 1 o 2 lados propios: 18 × 30% = 5.40 + 3 × 15% = 0.45 → 5.85 m. Usa la calculadora.'],
+sepConj:['En un conjunto, los edificios que se miran deben estar separados para que entre luz y haya privacidad.','La distancia es un porcentaje de la altura del edificio opuesto más bajo, con mínimos y máximos.'],
+escViv:['Dentro de una vivienda las escaleras pueden ser más angostas porque las usan pocas personas. En edificios, la escalera común es más ancha porque es ruta de evacuación.','En una escalera caracol, el paso se mide a 0.50 m del eje: allí debe tener al menos 0.25 m.'],
+pasajesViv:['Son los pasillos dentro de la vivienda y los que llevan a las puertas de los departamentos.','Si un pasaje sirve a más viviendas se ensancha porque pasa más gente.'],
+azoViv:['En vivienda la azotea puede usarse como terraza. El parapeto hacia el vecino es más alto (2.10 m) para proteger su privacidad.','El borde hacia la calle lleva una baranda de al menos 1.10 m, capaz de resistir 100 kg de empuje.'],
+estViv:['Indica cuántos estacionamientos se exigen cuando el plan urbano de tu municipalidad no lo dice.','Ejemplo: 12 departamentos → 4 estacionamientos para autos y 4 para bicicletas.'],
+ascViv:['En edificios de vivienda el ascensor es obligatorio desde el 5º piso a más de 12 m del ingreso.','Un dúplex en el último piso puede subir uno o dos niveles por escalera interna.'],
+ssViv:['Es la cantidad mínima de aparatos sanitarios que debe tener cada vivienda.','Todo baño debe tener un sumidero en el piso para evacuar el agua si se rompe una tubería.'],
+pciViv:['Los edificios altos necesitan sistemas para detectar y combatir el fuego, porque la evacuación toma más tiempo y los bomberos tardan en llegar arriba.','Desde 6 niveles se exige red de agua contra incendios, extintores y detección con alarma.'],
+hotel:['Cada categoría de hotel (de 1 a 5 estrellas) exige un número mínimo de habitaciones y áreas mínimas por habitación y baño.','El área del baño se cuenta aparte, no forma parte del área de la habitación.'],
+aforoHosp:['El aforo indica cuántas personas puede haber en el edificio a la vez. En hoteles se calcula con m² por persona en las áreas comunes y con camas en las habitaciones.','Ejemplo: un hotel 3★ con 900 m² de áreas comunes: 900 ÷ 15 = 60 personas.'],
+banoHosp:['Son los espacios libres frente y a los costados de cada aparato para poder usarlo con comodidad.','Mide desde el borde del aparato hasta el muro u otro objeto: 0.50 m frente al inodoro y 0.60 m frente al lavatorio.'],
+pozoHosp:['Las habitaciones deben iluminarse hacia el exterior. Si dan a un pozo, este se dimensiona según su altura.','Ejemplo: pozo de 12 m de alto → 12 ÷ 4 = 3.00 m. Nunca menos de 2.20 m.'],
+aforoEdu:['El aforo de un local educativo se calcula para dimensionar salidas y escaleras. Las aulas son densas: 1.5 m² por estudiante.','Ejemplo: un aula de 60 m² → 60 ÷ 1.5 = 40 estudiantes.'],
+aula:['Las aulas concentran muchos niños. Sus puertas deben abrir hacia afuera y, si hay más de 50 personas, deben tener dos salidas separadas, para que un bloqueo no las atrape.','Para separar las puertas, mide la diagonal del aula; la distancia entre puertas debe ser al menos un tercio de esa diagonal.'],
+escEdu:['Los niños necesitan un pasamano a su altura. El espacio previo evita que alguien que corre por el pasillo caiga directamente por la escalera.','Coloca el segundo pasamano entre 0.45 y 0.60 m, continuo en todo el tramo.'],
+unaEsc:['Por regla, un colegio de más de un piso debe tener dos escaleras. Solo se permite una si el edificio es pequeño y cada aula tiene una salida de rescate.','Se deben cumplir todas las condiciones a la vez.'],
+ssEdu:['La cantidad de inodoros y lavatorios depende de cuántos estudiantes hay en el turno de mayor asistencia.','Ejemplo: 300 estudiantes (150 hombres y 150 mujeres) en secundaria → 3 inodoros para hombres (150 ÷ 60, redondeando hacia arriba) y 5 para mujeres (150 ÷ 30).'],
+aforoSalud:['En salud el aforo varía mucho: una sala de espera está muy llena y un depósito casi vacío.','Ejemplo: una sala de espera de 40 m² → 40 ÷ 0.8 = 50 personas.'],
+pasajesSalud:['En hospitales circulan camillas, sillas de ruedas y equipos, por eso los pasajes y escaleras son más anchos que en otros usos.','Un corredor de consulta externa mide al menos 2.20 m; dentro de una unidad, 1.80 m.'],
+escSalud:['Los pacientes suben con dificultad, por eso las gradas tienen contrapasos más bajos (0.16–0.17 m).','Combina con la A.010: usa paso de 0.30 m para cumplir ambas normas.'],
+estSalud:['Un hospital recibe visitantes, pacientes y personal. Se exige un estacionamiento por cama y una reserva para personas con discapacidad.','Ejemplo: 80 camas → 80 estacionamientos, de los cuales al menos 4 (5%) accesibles.'],
+altSalud:['Las normas de salud y la A.010 dan alturas distintas. La A.010 es más reciente y más exigente.','Para cumplir ambas, usa 2.70 m.'],
+altInd:['En una nave industrial la altura se mide hasta lo más bajo de la estructura del techo (vigas, tijerales), porque allí pueden chocar máquinas y montacargas.','La altura mínima es 3.00 m, aunque el proceso productivo puede requerir más.'],
+ssInd:['Los trabajadores necesitan servicios higiénicos, duchas y vestuarios proporcionales a su número.','Ejemplo: 40 trabajadores por turno → 4 duchas y 60 m² de vestuarios.'],
+luxInd:['El lux mide cuánta luz llega a una superficie. Las tareas finas necesitan más luz que los depósitos.','En producción se recomiendan 300 lux sobre el plano de trabajo.'],
+aforoCom:['En comercio el aforo se calcula sobre el área de venta, que es donde está el público.','Ejemplo: un restaurante con 120 m² de mesas y 30 m² de cocina → 120 ÷ 1.5 = 80 + 30 ÷ 9.3 = 4 (redondeando hacia arriba) → 84 personas.'],
+altCom:['Los locales comerciales necesitan más altura por la cantidad de gente y por la ventilación.','Las áreas de servicio (baños, depósitos, cajas) pueden tener 2.40 m.'],
+vanosCom:['Son los anchos mínimos de puertas en comercio.','Si la puerta es de evacuación, su ancho se calcula con la A.130 según el aforo.'],
+pasajesCom:['Los pasillos entre góndolas y en galerías deben permitir que la gente circule y evacúe.','En un supermercado deja 1.20 m entre góndolas; en un centro comercial, 3.00 m en los pasajes principales.'],
+ofi:['Resumen de las condiciones básicas de una oficina.','Ejemplo: una planta de 380 m² útiles aloja 380 ÷ 9.5 = 40 personas.'],
+puertasOfi:['Anchos mínimos de puertas en oficinas.','Para el baño accesible usa 1.00 m, según la A.120.'],
+ssOfi:['La cantidad de aparatos sanitarios depende del número de empleados.','Ejemplo: 45 empleados → rango de 21 a 60 → 2 lavatorios, 2 urinarios y 2 inodoros para hombres, y 2 lavatorios y 2 inodoros para mujeres.'],
+luxOfi:['Niveles de luz recomendados para trabajar sin fatiga visual.','En escritorios, 250 lux.'],
+aforoComu:['Aforo para iglesias, museos, bibliotecas y municipalidades.','Ejemplo: una iglesia con 300 m² de nave → 300 ÷ 1 = 300 personas.'],
+escComu:['Los edificios comunales reciben mucho público, por eso piden escalera de emergencia adicional y ascensor antes que otros usos.','Desde 4 pisos se exige ascensor.'],
+estComu:['Cantidad de estacionamientos en edificios comunales.','Ejemplo: un auditorio de 300 asientos fijos → 300 ÷ 15 = 20 estacionamientos.'],
+aforoRec:['El aforo en recreación es muy alto: en una discoteca cabe una persona por m².','Ejemplo: una discoteca de 250 m² → 250 personas.'],
+butacas:['La distancia entre filas permite pasar sin que el público se levante y evacuar rápido.','Con butacas de 0.60 m a ejes deja 0.90 m entre filas.'],
+estadio:['En tribunas los pasajes y escaleras se diseñan en módulos de 0.60 m, el ancho que ocupa una persona al caminar.','Una escalera de tribuna de 1.80 m tiene 3 módulos; si supera 2.40 m, lleva un pasamano central.'],
+auxRec:['Los recintos con mucho público necesitan espacios de primeros auxilios.','Ejemplo: un estadio de 20,000 espectadores → 8 camillas.'],
+term:['Condiciones de terminales terrestres, aeropuertos y estaciones.','Las salas de espera tienen al menos 3.00 m de alto.'],
+ingresos:['El ingreso debe poder usarse en silla de ruedas, con coche de bebé o con muletas. 1.00 m de vano deja pasar una silla con holgura.','Entre dos puertas seguidas deja 1.20 m libres para que la silla pueda estar entre ambas mientras se abre la segunda.'],
+vidrio:['Una persona con baja visión puede chocar con una puerta de vidrio. Las bandas de contraste la hacen visible a la altura de los ojos de un niño, de una persona sentada y de una persona de pie.','Coloca tres bandas a lo ancho del vidrio.'],
+desnivel:['Un pequeño escalón puede detener una silla de ruedas o hacer tropezar. Por eso cada desnivel se trata según su altura.','Más de 1.3 cm ya requiere rampa.'],
+circAcc:['La ruta accesible es el camino continuo, sin obstáculos, que permite a cualquier persona llegar a todos los ambientes. 0.90 m es el ancho de una silla de ruedas con espacio para las manos.','Cada 25 m deja un espacio de 1.50 × 1.50 m para que la silla pueda girar 360°.'],
+rampa120:['Las rampas accesibles son más suaves que las generales porque una persona en silla de ruedas debe subirlas con sus brazos. A más desnivel, menor pendiente.','Ejemplo: 0.45 m de desnivel → 8% → 0.45 ÷ 0.08 = 5.63 m de rampa, en un solo tramo. Usa la calculadora.'],
+pasam:['El doble pasamanos sirve a adultos y a niños o personas en silla. La baranda evita caídas desde bordes altos.','Prolonga los pasamanos 0.20 m al inicio y al final para que la mano encuentre apoyo antes de pisar la rampa.'],
+ascensor:['La cabina debe permitir entrar con una silla de ruedas y un acompañante. Los botones van a una altura alcanzable sentado.','Frente a la puerta deja un círculo de 1.50 m para girar la silla.'],
+plataforma:['Es un elevador pequeño para salvar desniveles cortos donde no cabe una rampa.','Sirve hasta 1.50 m de desnivel.'],
+alcance:['Una persona en silla de ruedas alcanza objetos solo dentro de cierto rango de altura, de frente o de costado.','Interruptores, timbres y botones van entre 0.40 y 1.20 m (de frente).'],
+mostrador:['Un mostrador alto impide atender a personas en silla o de baja estatura. Al menos uno debe ser bajo y con espacio libre debajo para las rodillas.','Mostrador de 0.80 m de alto con 0.75 m libres debajo.'],
+lavat:['El lavatorio accesible deja espacio debajo para acercar la silla de ruedas.','Borde a 0.85 m y 0.75 m libres debajo, con la tubería pegada al muro.'],
+inodoroP:['El espacio de transferencia es el área libre al lado del inodoro donde se coloca la silla para pasar de la silla al inodoro.','Ubica el inodoro a 0.40 m de un muro (para la barra fija) y deja 0.80 m libres del otro lado.'],
+inodoroE:['El asiento a la altura de la silla facilita la transferencia, y las barras dan apoyo para sentarse y levantarse.','Asiento a 0.45–0.50 m y barras a 0.75 m.'],
+urinario:['El urinario accesible tiene el borde bajo y barras verticales para apoyarse.','Borde a 0.40 m como máximo.'],
+ducha:['La ducha accesible no tiene sardinel para entrar en silla de ducha y tiene asiento rebatible.','0.90 × 1.20 m con 1.50 × 1.50 m libres al lado.'],
+accesorios:['Los accesorios del baño deben poder alcanzarse sentado.','Todos entre 0.40 y 1.20 m.'],
+estacAcc:['El estacionamiento accesible es más ancho para que la persona baje de su vehículo a una silla de ruedas por el costado.','Individual: 3.70 m. Dos juntos comparten la franja: 6.20 m en total.'],
+dotEst:['Indica cuántos estacionamientos deben ser accesibles.','Ejemplo: 60 estacionamientos × 4% = 2.4 → 3 accesibles. Con 600: 20 + 1 = 21.'],
+espect:['En auditorios, cines y estadios deben reservarse lugares para sillas de ruedas, integrados con el resto del público.','Ejemplo: 300 asientos → 1 + 3 = 4 espacios para silla.'],
+comens:['En restaurantes, algunas mesas deben permitir acercarse en silla de ruedas.','Ejemplo: 120 comensales → 3% = 4 espacios.'],
+hospAcc:['Los hoteles deben tener habitaciones adaptadas, de la misma categoría que las demás.','Ejemplo: 80 habitaciones → 1 + 1 (1% de 80 = 0.8 → 1) = 2 accesibles.'],
+vivAcc:['Las áreas comunes de los edificios de vivienda con ascensor deben ser accesibles.','Puerta principal de 1.00 m y puertas interiores comunes de 0.90 m.'],
+braille:['El braille permite a personas ciegas identificar ambientes. Se ubica siempre en el mismo lugar para que sea fácil de encontrar.','Placa al lado de la manija, a 0.10 m del marco, entre 0.90 y 1.35 m.'],
+senalEst:['La señalización indica y protege los estacionamientos accesibles.','Letrero con el borde inferior a 2.10 m y símbolo de 1.60 × 1.60 m en el piso.'],
+refugio:['El área de refugio es un lugar protegido del fuego donde una persona que no puede bajar escaleras espera a ser rescatada.','Se exige en comercios con más de 500 personas por piso.'],
+modulos:['El módulo de 0.60 m es el ancho que ocupa una persona al caminar. Las puertas de evacuación se dimensionan en módulos completos.','Ejemplo: 250 personas × 0.005 = 1.25 m → redondea a 3 módulos = 1.80 m.'],
+anchosEvac:['Las escaleras usan un factor mayor que las puertas porque se baja más lento.','Ejemplo: 250 personas × 0.008 = 2.00 m de escalera, que puedes repartir en dos escaleras de 1.20 m.'],
+antipanico:['La barra antipánico abre la puerta con solo empujarla, sin buscar la manija, aunque la gente esté presionando.','Obligatoria con más de 100 personas, o 50 en locales de reunión.'],
+emergLuz:['Si se corta la luz durante una emergencia, las luces de emergencia iluminan la ruta y las señales siguen visibles.','Deben durar 1 ½ horas y encenderse en menos de 10 segundos.'],
+medios:['No todo lo que conecta pisos sirve para evacuar. Los ascensores se detienen en incendios y las escaleras mecánicas pueden atascarse.','Solo cuentan escaleras, pasajes, salidas y rampas de hasta 12%.'],
+salud130:['En hospitales sin rociadores se evacúa más lento (pacientes en camilla), por eso los anchos se calculan con factores mayores.','Ejemplo: 100 personas × 0.015 = 1.50 m de escalera.'],
+patri:['En zonas monumentales la obra nueva debe integrarse al conjunto histórico, sin competir con los monumentos.','La altura sigue la de los monumentos del entorno y la fachada se alinea con la calle.'],
+patriAcc:['En edificios históricos no siempre se puede cumplir toda la A.120 sin dañar el patrimonio. Se buscan soluciones reversibles.','Si no cabe una rampa, usa un salvaescaleras o un elevador que se pueda retirar sin dejar daño.']
+};
+
+/* GLOSARIO: [término, definición, ficha relacionada] */
+const GLOS=[
+['Aforo','Número máximo de personas que puede haber a la vez en un edificio o ambiente. Se calcula dividiendo el área entre el coeficiente de m² por persona de cada norma, o contando asientos si son fijos.','aforoCom'],
+['Altura libre','Distancia vertical entre el piso terminado y la parte más baja del techo (cielo raso, falso cielo o viga).','alt010'],
+['Altura de edificación','Altura total del edificio medida desde el punto más alto de la vereda. La fija el parámetro urbanístico.','altPisos'],
+['Área techada','Superficie cubierta por techos, medida hasta la cara exterior de los muros.','areaViv'],
+['Área libre','Parte del lote sin techar. La municipalidad fija un porcentaje mínimo.',''],
+['Área de venta','En comercio, la superficie donde se exponen productos y circula el público; sirve para calcular el aforo.','aforoCom'],
+['Vano','Hueco en un muro para una puerta o ventana. El ancho de vano se mide libre, sin el marco.','puertasViv'],
+['Alféizar','Borde inferior de una ventana, medido desde el piso.','ventana'],
+['Paramento','Cara de un muro.',''],
+['Contrapaso','Altura de cada grada de una escalera (también llamado contrahuella).','escalera'],
+['Paso','Parte horizontal de la grada donde se apoya el pie (también llamado huella).','escalera'],
+['Tramo','Serie continua de gradas entre dos descansos.','escalera'],
+['Descanso','Plataforma horizontal entre tramos de escalera o de rampa.','escalera'],
+['Escalera integrada','Escalera abierta a los pasillos del edificio, para el uso diario. Puede servir para evacuar si la distancia lo permite.','escalera'],
+['Escalera protegida','Escalera encerrada con muros y puertas resistentes al fuego, a prueba de humo. Es un lugar seguro durante la evacuación.','escProt'],
+['Vestíbulo previo','Pequeño recinto entre el pasillo y la escalera protegida que impide que el humo entre a la escalera.','escProt'],
+['Presurización','Sistema que inyecta aire en la escalera para que tenga más presión que el piso y el humo no entre.','tiposEsc'],
+['Resistencia al fuego','Tiempo, en minutos u horas, que un muro, losa o puerta soporta el fuego sin dejarlo pasar ni perder estabilidad.','escProt'],
+['Rociadores','Sistema automático de agua que se activa con el calor y controla el fuego (sprinklers).','evac'],
+['Lugar seguro','Sitio protegido del fuego y del humo: salida al exterior, escalera protegida, área de refugio o pasadizo compartimentado.','evac'],
+['Ruta de evacuación','Camino continuo y sin obstáculos desde cualquier punto del edificio hasta un lugar seguro.','evac'],
+['Distancia de recorrido','Longitud del camino real, rodeando muebles y muros, desde el punto más alejado hasta un lugar seguro.','evac'],
+['Módulo de evacuación','Ancho de 0.60 m que ocupa una persona al caminar. Las puertas y pasajes se dimensionan en módulos completos.','modulos'],
+['Barra antipánico','Barra horizontal que abre la puerta con solo empujarla.','antipanico'],
+['Compartimentación','División del edificio en sectores con muros y puertas cortafuego para que el fuego no se extienda.','escProt'],
+['Pozo de luz','Patio interior que ilumina y ventila ambientes que no dan a la calle.','pozoMulti'],
+['Retiro','Franja libre entre el límite del lote y la fachada. Puede ser frontal, lateral o posterior.','retiro'],
+['Volado','Parte del edificio que sobresale de la fachada, como un balcón.','volado'],
+['Ochavo','Corte en diagonal de la esquina de un lote para dar visibilidad.','ochavo'],
+['Parámetros urbanísticos','Reglas de la municipalidad para cada lote: usos permitidos, altura, retiros, área libre y estacionamientos.','altPisos'],
+['Pendiente','Inclinación de una rampa: cuánto sube por cada metro horizontal, en porcentaje. 8% = 8 cm por metro.','rampa120'],
+['Pendiente transversal','Inclinación de una rampa de un lado al otro. Debe ser casi nula para que la silla no se desvíe.','rampa120'],
+['Accesibilidad universal','Diseñar los espacios para que todas las personas los usen, sin importar su edad o capacidad.','circAcc'],
+['Diseño universal','Diseño de productos y espacios que todas las personas pueden usar sin adaptaciones.','circAcc'],
+['Ruta accesible','Circulación libre de obstáculos y barreras que permite el desplazamiento de todas las personas, en especial con discapacidad o movilidad reducida.','circAcc'],
+['Barreras arquitectónicas','Obstáculos físicos (gradas, puertas angostas, desniveles) que impiden moverse a personas con discapacidad.','desnivel'],
+['Espacio de maniobra','Área libre para girar o maniobrar en silla de ruedas, normalmente un círculo de 1.50 m.','circAcc'],
+['Espacio de transferencia','Área libre junto a un aparato o mueble para pasar desde la silla de ruedas.','inodoroP'],
+['Persona con movilidad reducida','Persona que, de forma permanente o temporal (por edad, embarazo, lesión), tiene dificultad para desplazarse.','circAcc'],
+['Producto de apoyo','Silla de ruedas, andador, bastón u otro dispositivo que compensa una limitación.','circAcc'],
+['Señalización podotáctil','Piso con relieve y color contrastante que guía o alerta a las personas con discapacidad visual.','braille'],
+['Plano háptico','Plano en relieve que una persona ciega puede leer con las manos.','braille'],
+['Área de refugio accesible','Espacio protegido del fuego donde una persona que no puede usar escaleras espera ser rescatada.','refugio'],
+['SIA','Símbolo internacional de accesibilidad: la figura de una persona en silla de ruedas.','senalEst'],
+['A ejes','Medida tomada entre los centros de dos elementos (por ejemplo, de butaca a butaca).','butacas'],
+['Cajón de estacionamiento','Rectángulo destinado a estacionar un vehículo.','estacPriv'],
+['Estacionamiento de uso público','El de edificios con alta rotación (comercio, salud, educación). Usa cajones y pasillos más amplios.','estacPub'],
+['Lux','Unidad que mide la cantidad de luz que llega a una superficie.','luxOfi'],
+['Plan de mitigación vial','Propuesta que resuelve dentro del lote los accesos y colas de vehículos de un proyecto grande.','eiv'],
+['Ambiente urbano monumental','Calle o plaza con valor histórico por su conjunto, aunque no todos sus edificios sean monumentos.','patri']
+];
+
+/* LECCIONES: [id, título, resumen, párrafos[], ficha para el gráfico, fichas relacionadas[]] */
+const LEC=[
+['org','Cómo está organizado el RNE','Qué norma aplicar en cada caso.',[
+ 'El Reglamento Nacional de Edificaciones tiene un capítulo de arquitectura (Título III.1) con normas técnicas que se aplican juntas. La <b>A.010</b> da las reglas generales para cualquier edificio: alturas, escaleras, pasajes, barandas, estacionamientos, ductos.',
+ 'Luego hay una norma por cada uso: <b>A.020</b> vivienda, <b>A.030</b> hospedaje, <b>A.040</b> educación, <b>A.050</b> salud, <b>A.060</b> industria, <b>A.070</b> comercio, <b>A.080</b> oficinas, <b>A.090</b> servicios comunales, <b>A.100</b> recreación y <b>A.110</b> transportes.',
+ 'Tres normas atraviesan todos los usos: <b>A.120</b> accesibilidad, <b>A.130</b> seguridad y evacuación y <b>A.140</b> patrimonio. La <b>A.011</b> dice cuándo un proyecto necesita estudio de impacto vial.',
+ '<b>Regla práctica:</b> empieza por el certificado de parámetros de tu municipalidad (altura, retiros, área libre, estacionamientos), luego la norma del uso, luego la A.010, A.120 y A.130. Si dos normas dan valores distintos, cumple el más exigente o el de la norma más reciente.'],'alt010',['alt010','eiv','altPisos']],
+['leer','Cómo leer los gráficos','Cortes, plantas, elevaciones y símbolos.',[
+ 'Una <b>planta</b> es una vista desde arriba, como si cortaras el edificio a la altura de las ventanas. Un <b>corte</b> es una vista de costado, como si partieras el edificio verticalmente. Una <b>elevación</b> es una vista de frente de un muro o fachada.',
+ 'En las fichas el <span style="color:var(--red);font-weight:600">rojo</span> marca las medidas que exige la norma, el <span style="color:var(--blue);font-weight:600">azul</span> los elementos (barandas, pasamanos, puertas) y el gris las figuras humanas o sillas de ruedas para que compares la escala.',
+ 'Símbolos: <b>≥</b> significa «mínimo» (igual o mayor), <b>≤</b> «máximo» (igual o menor). Una línea con dos topes es una <b>cota</b>: indica la distancia entre esos dos puntos. «Libre» significa sin contar marcos, muebles ni muros. «A ejes» significa medido entre los centros.'],'inodoroP',['inodoroP','rampa120','escalera']],
+['aforo','Aforo: cuántas personas caben','La base de todos los cálculos de evacuación.',[
+ 'El aforo es el número máximo de personas que puede haber a la vez. No sirve para decorar: con él se calculan el ancho de las puertas y escaleras, el número de salidas y la cantidad de baños.',
+ '<b>Cómo se calcula:</b> área del ambiente ÷ coeficiente de la norma (m² por persona). Un coeficiente pequeño significa mucha gente: en una discoteca 1 m² por persona, en una oficina 9.5 m². Si hay butacas o mesas fijas, se cuenta una persona por asiento.',
+ '<b>Ejemplo:</b> restaurante con 120 m² de mesas (1.5 m²/persona) y 30 m² de cocina (9.3 m²/persona): 80 + 4 = <b>84 personas</b>. Cada resultado se redondea hacia arriba.',
+ '<b>Error común:</b> usar el área total del local en vez del área de cada zona con su propio coeficiente.'],'aforoCom',['aforoCom','aforoEdu','aforoSalud','aforoRec','aforoComu','aforoHosp']],
+['evac','Evacuación: salir a tiempo','Recorridos, salidas y anchos.',[
+ 'Evacuar es llegar a un <b>lugar seguro</b> antes de que el humo te alcance. El humo, no el fuego, es lo que más daño causa. Por eso la norma limita la distancia: <b>45 m</b> sin rociadores y <b>60 m</b> con rociadores, medidos por el camino real.',
+ 'El <b>ancho</b> de las salidas depende del aforo del piso. Puertas y rampas: personas × 0.005 m, redondeado a módulos de 0.60 m (el ancho de una persona caminando). Escaleras: personas × 0.008 m, mínimo 1.20 m, porque al bajar se va más lento.',
+ '<b>Ejemplo:</b> 250 personas en un piso → puertas: 1.25 m → 3 módulos = 1.80 m. Escaleras: 2.00 m, que puedes repartir en dos escaleras de 1.20 m.',
+ 'Las puertas abren hacia la salida si pasan más de 50 personas y llevan barra antipánico con más de 100. Ascensores y escaleras mecánicas no cuentan como salida.'],'evac',['evac','modulos','anchosEvac','nEsc','escProt','antipanico','medios']],
+['esc','Escaleras','Partes, medidas y cálculo.',[
+ 'Una escalera tiene <b>tramos</b> (series de gradas) y <b>descansos</b> (plataformas). Cada grada tiene un <b>paso</b> (donde pisas) y un <b>contrapaso</b> (la altura). La A.010 fija el contrapaso máximo en 0.18 m y el paso mínimo según el uso: 0.25, 0.28 o 0.30 m.',
+ '<b>Cálculo:</b> divide la altura de piso a piso entre 0.18 y redondea hacia arriba: ese es el número de contrapasos. Luego divide la altura entre ese número para obtener la altura exacta. El número de pasos es uno menos. Si pasa de 17 pasos, agrega un descanso.',
+ '<b>Ejemplo:</b> 2.80 m ÷ 0.18 = 15.6 → 16 contrapasos de 0.175 m y 15 pasos. Con paso de 0.28 m el desarrollo es 15 × 0.28 = 4.20 m.',
+ 'Hay dos tipos: la <b>integrada</b>, abierta a los pasillos, y la <b>protegida</b>, encerrada contra fuego y humo, que es obligatoria cuando el recorrido de evacuación es largo.'],'escalera',['escalera','escViv','escEdu','escSalud','escProt','tiposEsc']],
+['rampa','Rampas y pendiente','Cómo pasar de un desnivel a una longitud.',[
+ 'La <b>pendiente</b> es lo que sube la rampa por cada metro horizontal, en porcentaje: 8% = 8 cm por metro. Cuanto menor la pendiente, más fácil de subir, pero más larga.',
+ '<b>Fórmula:</b> longitud = desnivel ÷ pendiente. Para 0.45 m de desnivel al 8%: 0.45 ÷ 0.08 = 5.63 m.',
+ 'En rampas accesibles (A.120): hasta 0.30 m de desnivel se permite 10%; de 0.31 a 0.72 m, 8%. Cada tramo mide como máximo 9.00 m y le sigue un descanso de 1.50 m. Ancho mínimo 1.00 m con doble pasamanos.',
+ 'La rampa general de la A.010 (12%) es solo para casos sin requisito de accesibilidad. Las rampas vehiculares llegan a 15%.'],'rampa120',['rampa120','rampa010','pasam','desnivel','plataforma']],
+['acc','Accesibilidad universal','Diseñar para todas las personas.',[
+ 'La accesibilidad universal busca que cualquier persona (en silla de ruedas, con bastón, mayor, con coche de bebé o con baja visión) use el edificio de forma autónoma y segura.',
+ 'Tres medidas explican casi todo: <b>0.90 m</b>, el ancho de paso de una silla; <b>1.50 m</b>, el círculo que necesita para girar; y <b>0.80 × 1.20 m</b>, el espacio que ocupa estacionada junto a un aparato o mueble (espacio de transferencia).',
+ 'También importan el <b>alcance</b> (objetos entre 0.40 y 1.20 m), los <b>desniveles</b> (más de 1.3 cm ya requiere rampa) y la <b>señalización</b> en braille, podotáctil y con contraste.',
+ 'La ruta accesible debe ser continua: de la vereda al ingreso, a los ascensores, a los baños accesibles y al estacionamiento reservado.'],'circAcc',['circAcc','ingresos','inodoroP','lavat','alcance','estacAcc','braille']],
+['luz','Iluminación, ventilación y pozos de luz','Luz y aire natural para cada ambiente.',[
+ 'Todo ambiente necesita al menos una abertura que permita la entrada de aire exterior. En vivienda, las ventanas deben sumar el 10% del área del piso y al menos 5% debe poder abrirse.',
+ 'Cuando un ambiente no da a la calle, se ilumina por un <b>pozo de luz</b>. Su ancho se mide de forma perpendicular a la ventana, hasta el muro de enfrente.',
+ 'En edificios multifamiliares el ancho se calcula como porcentaje de la altura, por tramos de 18 m. <b>Ejemplo:</b> edificio de 21 m, dormitorios, pozo con 1 o 2 lados propios: 18 × 30% + 3 × 15% = <b>5.85 m</b>. Nunca menos de 2.10 m.',
+ 'Baños, depósitos, pasillos y sótanos pueden ventilarse por ductos o medios mecánicos.'],'pozoMulti',['ventana','pozoUni','pozoMulti','sepConj','vent010','ducto']],
+['estac','Estacionamientos','Cajones, pasillos y accesos.',[
+ 'El <b>cajón</b> mide 5.00 m de largo. Su ancho depende de si hay muros a los lados: individual 2.70 m, en filas de tres o más 2.40 m (uso privado). En uso público (comercio, salud) se suman unos centímetros.',
+ 'Detrás de los cajones se deja un <b>pasillo de maniobra</b> de 6.00 m (privado) o 6.50 m (público). La altura libre mínima es 2.10 m.',
+ 'Las rampas vehiculares llegan a 15% de pendiente, pero los primeros 3.00 m desde el límite del lote deben ser casi planos (≤ 6%).',
+ 'Los estacionamientos accesibles miden 3.70 m de ancho y deben ser el 4% del total, ubicados junto al ingreso accesible.'],'estacPriv',['estacPriv','estacPub','accVeh','estacAcc','dotEst','estViv','bici']],
+['lote','El lote y la ciudad','Retiros, volados, alturas y azoteas.',[
+ 'Antes de diseñar pide el <b>certificado de parámetros urbanísticos</b>: indica qué usos se permiten, la altura máxima, los retiros, el área libre y los estacionamientos exigidos.',
+ 'El <b>retiro</b> es la franja libre entre el límite del lote y la fachada; en él solo se permiten elementos bajos (hasta 1.50 m sobre la vereda). Sobre el retiro puedes hacer <b>volados</b> de 0.50 m (0.80 m si son balcones abiertos) por encima de 2.30 m.',
+ 'Si la altura está en pisos, cada piso vale 3.00 m en zona residencial y 4.00 m en comercio u oficinas. La <b>azotea</b> no cuenta como piso: se puede techar hasta 50%, retirada 2.50 m de la fachada.',
+ 'En lotes en esquina puede exigirse un <b>ochavo</b> de 3.00 m para dar visibilidad a los conductores.'],'volado',['retiro','volado','altPisos','azotea','ochavo','emerg']],
+['fuego','Seguridad contra incendios','Conceptos básicos de la A.130.',[
+ 'La seguridad contra incendios combina tres estrategias: <b>salir</b> rápido (rutas y anchos de evacuación), <b>contener</b> el fuego (compartimentación con muros y puertas cortafuego) y <b>combatirlo</b> (extintores, red de agua, rociadores).',
+ 'La <b>resistencia al fuego</b> se expresa en minutos: una puerta de 60 minutos impide el paso del fuego durante una hora. Las escaleras protegidas necesitan más resistencia cuanto más alto es el edificio.',
+ 'Las rutas de evacuación llevan <b>señales</b> visibles y <b>luces de emergencia</b> que se encienden en menos de 10 segundos y duran 1 ½ horas.',
+ 'En vivienda, desde 6 niveles se exige red de agua contra incendios, extintores y detección y alarma.'],'emergLuz',['emergLuz','antipanico','medios','escProt','pciViv','salud130']]
+];
+
+/* aforo para calculadora */
+const AFORO=[['A.030','Hotel 4 y 5 estrellas',18],['A.030','Hotel 2 y 3 estrellas',15],['A.030','Hotel 1 estrella',12],['A.030','Apart-hotel 4 y 5 estrellas',20],['A.030','Apart-hotel 3 estrellas',17],['A.030','Hostal 1 a 3 estrellas',12],['A.030','Albergue',4],
+['A.040','Aula',1.5],['A.040','Sala de usos múltiples',1.0],['A.040','Taller o laboratorio',3.0],['A.040','Biblioteca escolar',2.0],['A.040','Oficina educativa',9.5],
+['A.050','Sala de espera',0.8],['A.050','Ambulatorio y diagnóstico',6],['A.050','Sector de habitaciones',8],['A.050','Oficinas administrativas',10],['A.050','Tratamiento de internos',20],['A.050','Servicios auxiliares',8],['A.050','Depósitos',30],
+['A.060','Zona administrativa industrial',10],
+['A.070','Tienda en primer piso',2.8],['A.070','Tienda en segundo piso',5.6],['A.070','Tienda interconectada de dos niveles',3.7],['A.070','Restaurante, cafetería: área de mesas',1.5],['A.070','Restaurante, cafetería: cocina',9.3],['A.070','Local bancario',5.0],['A.070','Sala de juegos, diversión',4.0],['A.070','Spa, sauna',3.4],['A.070','Barbería, salón de belleza',2.4],['A.070','Gimnasio con máquinas',4.6],['A.070','Gimnasio sin máquinas',1.4],['A.070','Tienda por departamentos',3.0],['A.070','Supermercado',2.5],['A.070','Mejoramiento del hogar',3.0],['A.070','Mercado mayorista',5.0],['A.070','Mercado minorista',2.0],['A.070','Galería comercial o ferial',2.0],['A.070','Depósito en comercio',27.9],
+['A.080','Oficinas',9.5],
+['A.090','Oficinas administrativas',10],['A.090','Asilo u orfanato',6],['A.090','Ambiente de reunión',1],['A.090','Espectadores de pie',0.25],['A.090','Recinto de culto',1],['A.090','Sala de exposición',3],['A.090','Biblioteca: sala de lectura',4.5],['A.090','Biblioteca: área de libros',10],
+['A.100','Discoteca, sala de baile',1],['A.100','Casino',2],['A.100','Vestuarios y camerinos',3],['A.100','Piscina techada',4.5],['A.100','Butacas de teatro o cine',0.7],['A.100','Graderías deportivas',0.5]];
+
+/* ================= BÚSQUEDA ================= */
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[¿?¡!,;:()"]/g,' ');
+const STOP=new Set('el la los las de del un una unos unas que cual cuales cuanto cuanta cuantos cuantas es son para por con en al y o a mi se como debe deben tiene tener minimo minima maximo maxima medida mide medidas norma rne segun hay cuando donde mas menos ser lleva necesito'.split(' '));
+const SYN={grada:'escalera',gradas:'escalera',escalon:'escalera',escalones:'escalera',peldano:'escalera',huella:'paso',contrahuella:'contrapaso',
+cochera:'estacionamiento',parqueo:'estacionamiento',parking:'estacionamiento',garaje:'estacionamiento',garage:'estacionamiento',carro:'estacionamiento',auto:'estacionamiento',autos:'estacionamiento',estacionamientos:'estacionamiento',
+wc:'inodoro',sanitario:'bano',banos:'bano',sshh:'bano',servicios:'servicio',lavamanos:'lavatorio',discapacitado:'discapacidad',discapacitados:'discapacidad',minusvalido:'discapacidad',inclusivo:'accesible',accesibilidad:'accesible',
+pasillo:'pasaje',pasillos:'pasaje',corredor:'pasaje',pasadizo:'pasaje',pasajes:'pasaje',elevador:'ascensor',ascensores:'ascensor',hotel:'hospedaje',hoteles:'hospedaje',hostal:'hospedaje',
+incendio:'evacuacion',emergencia:'evacuacion',escape:'evacuacion',sprinkler:'rociadores',sprinklers:'rociadores',depa:'departamento',departamentos:'departamento',casa:'vivienda',casas:'vivienda',
+puertas:'puerta',rampas:'rampa',escaleras:'escalera',ciego:'braille',invidente:'braille',butaca:'butaca',butacas:'butaca',auditorio:'espectadores',
+colegio:'educacion',escuela:'educacion',aula:'aula',aulas:'aula',universidad:'educacion',instituto:'educacion',hospital:'salud',clinica:'salud',posta:'salud',
+tienda:'comercio',tiendas:'comercio',restaurant:'restaurante',mercado:'mercado',fabrica:'industria',almacen:'industria',iglesia:'culto',templo:'culto',
+cine:'cine',estadio:'estadio',discoteca:'discoteca',aeropuerto:'terminal',monumento:'patrimonio',historico:'patrimonio',vial:'vial',trafico:'vial',
+barandal:'baranda',barandas:'baranda',parapeto:'parapeto',antepecho:'baranda',pozo:'pozo',patio:'pozo',tragaluz:'pozo',voladizo:'volado',balcon:'volado',terraza:'azotea',
+aforo:'aforo',capacidad:'aforo',ocupantes:'aforo',gente:'aforo',personas:'aforo',luz:'iluminacion',lux:'lux',ventana:'ventana',ventanas:'ventana',
+alto:'altura',alta:'altura',techo:'altura',ancho:'ancho',anchura:'ancho',largo:'largo',basura:'basura',ducha:'ducha',duchas:'ducha',urinarios:'urinario',moto:'moto',motos:'moto',bicicleta:'bici',bicicletas:'bici'};
+const USE={salud:'A.050',educacion:'A.040',aula:'A.040',hospedaje:'A.030',comercio:'A.070',restaurante:'A.070',mercado:'A.070',oficina:'A.080',oficinas:'A.080',industria:'A.060',vivienda:'A.020',departamento:'A.020',culto:'A.090',museo:'A.090',biblioteca:'A.090',comunales:'A.090',estadio:'A.100',cine:'A.100',teatro:'A.100',discoteca:'A.100',recreacion:'A.100',terminal:'A.110',patrimonio:'A.140',vial:'A.011',accesible:'A.120',discapacidad:'A.120'};
+const lev=(a,b)=>{if(Math.abs(a.length-b.length)>2)return 9;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,p+(a[i-1]==b[j-1]?0:1));p=t}}return m[b.length]};
+F.forEach(f=>{f.main=norm(f.tags).split(' ')[0];f.title=norm(f.t);f.tg=norm(f.tags);f.blob=norm([f.t,f.d,f.tags,f.n,f.a,f.nota,(EXP[f.id]||[]).join(' '),f.v.map(x=>x.join(' ')).join(' ')].join(' '));f.words=[...new Set(f.blob.split(/\s+/).filter(w=>w.length>2))];f.vals=f.v.map(x=>x[1]).join(' ')});
+function parse(q){q=norm(q);const code=(q.match(/\ba\.?\s?(\d{3})\b/)||[])[1];const art=(q.match(/\bart(?:iculo)?\.?\s*(\d+)/)||[])[1];
+ const qn=q.replace(/\ba\.?\s?\d{3}\b/g,' ').replace(/\bart(?:iculo)?\.?\s*\d+/g,' ');
+ const nums=[...qn.matchAll(/(\d+(?:[.,]\d+)?)\s*(cm|m2|m²|m|%)?/g)].map(m=>{let n=parseFloat(m[1].replace(',','.'));const u=m[2]||'';if(u=='%')return{v:n,p:true};if(u=='cm'||(!u&&n>=10&&n<=300&&!/\./.test(m[1])))n=n/100;return{v:n,u}});
+ const words=qn.replace(/\d+([.,]\d+)?\s*(cm|m2|m²|m|%)?/g,' ').split(/\s+/).filter(w=>w.length>1&&!STOP.has(w));
+ return{code:code?'A.'+code:null,art,nums,words,exp:words.map(w=>SYN[w]||w)}}
+function search(q){const P=parse(q);if(!q.trim())return{P,list:F.map(f=>({f,s:0}))};
+ const list=F.map(f=>{let s=0,hit=0;if(P.code&&f.n==P.code)s+=6;if(P.art&&new RegExp('\\b'+P.art+'\\b').test(f.a))s+=4;
+  const sc=w=>{let best=0;if(f.title.includes(w))best=6;else if(f.tg.split(' ').includes(w))best=5;else if(f.tg.includes(w))best=4;else if(f.blob.includes(w))best=2;
+   else if(w.length>=4){for(const fw of f.words){if(fw.startsWith(w))best=Math.max(best,2.5);else if(lev(w,fw)<=(w.length>6?2:1))best=Math.max(best,2)}}return best};
+  P.exp.forEach((w,i)=>{const raw=P.words[i];let a=sc(w),b=raw!==w?sc(raw):0,best=Math.max(a,b)+(a&&b?1:0);
+   if(w==f.main||raw==f.main)best+=3;if(USE[w]&&USE[w]==f.n)best+=3;if(best)hit++;s+=best});
+  if(P.exp.length>1&&hit==P.exp.length)s+=3;
+  P.nums.forEach(n=>{if(n.p){if(f.vals.includes(n.v+'%'))s+=4}else{const a=fmt(n.v),b=String(Math.round(n.v*100)/100);if(f.vals.includes(a)||new RegExp('(^|[^\\d.])'+b.replace('.','\\.')+'(?![\\d])').test(f.vals))s+=4}});
+  return{f,s}}).filter(x=>x.s>0||(P.code&&!P.exp.length&&!P.nums.length&&x.f.n==P.code)).sort((a,b)=>b.s-a.s);
+ return{P,list}}
+
+/* ================= INTERFAZ ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let favs=[];try{favs=JSON.parse(localStorage.getItem('rne-favs')||'[]')}catch(e){}
+const saveF=()=>{try{localStorage.setItem('rne-favs',JSON.stringify(favs))}catch(e){}};
+let filtro='Todas';
+const hl=(s,ws)=>{let o=esc(s);ws.filter(w=>w.length>2).forEach(w=>{o=o.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});return o};
+const card=(f,ws=[])=>`<button class="card" data-id="${f.id}"><div class="art">${f.g()}</div><div class="tx"><span class="tag">${f.n} · ${esc(f.a)}</span>${favs.includes(f.id)?'<span class="tag">★</span>':''}<h3>${hl(f.t,ws)}</h3><p>${hl(f.d,ws)}</p><div class="kv">${f.v.slice(0,3).map(([k,v])=>`<span>${esc(k)}: <b>${esc(v)}</b></span>`).join('')}</div></div></button>`;
+const QUICK=['¿ancho de rampa?','baño discapacitado','grada 18 cm','cochera','escalera colegio','aforo restaurante','pozo de luz','baranda','0.90'];
+function chips(){const ns=['Todas',...NORMAS.map(n=>n[0])];$('chips').innerHTML=ns.map(n=>`<button class="chip ${n==filtro?'on':''}" data-n="${n}">${n}</button>`).join('')+QUICK.map(s=>`<button class="chip q" data-s="${s}">${s}</button>`).join('')}
+function render(){const q=$('q').value;const {P,list}=search(q);const L=list.filter(x=>filtro=='Todas'||x.f.n==filtro);const ws=[...P.words,...P.exp];let h;
+ if(q.trim()){const parts=[];if(P.exp.some((w,i)=>w!==P.words[i]))parts.push('entendido como <b>'+esc(P.exp.join(', '))+'</b>');if(P.nums.length)parts.push('medida <b>'+P.nums.map(n=>n.p?n.v+'%':fmt(n.v)+' m').join(', ')+'</b>');if(P.code)parts.push('norma <b>'+P.code+'</b>');if(P.art)parts.push('artículo <b>'+P.art+'</b>');
+  h=`${L.length} ficha${L.length==1?'':'s'} para «${esc(q)}»${filtro!='Todas'?' en la '+filtro:''}${parts.length?' · '+parts.join(' · '):''}`}
+ else h=filtro=='Todas'?`${F.length} fichas visuales de 15 normas. Pregunta con tus palabras: entiende sinónimos, errores de tipeo, medidas y artículos («art 23»).`:`${L.length} fichas de la ${filtro} · ${esc(NM[filtro][1])} (${esc(NM[filtro][2])})`;
+ const gm=q.trim()?glosMatch(q):[];
+ $('hint').innerHTML=gm.map(g=>`<div class="defbox"><b>${esc(g[0])}</b><p>${esc(g[1])}</p></div>`).join('')+h;
+ $('res').innerHTML=L.length?L.map(x=>card(x.f,ws)).join(''):`<div class="empty">No encontré fichas para esa búsqueda${filtro!='Todas'?' en la '+filtro+'. Prueba en «Todas»':''}. Intenta con palabras como <b>rampa</b>, <b>escalera</b>, <b>baño</b>, <b>estacionamiento</b>, <b>aforo</b> o una medida como <b>1.20</b>.</div>`}
+function related(f){return F.filter(x=>x.id!=f.id).map(x=>({x,s:(x.n==f.n?1:0)+f.tg.split(' ').filter(w=>w.length>3&&x.tg.split(' ').includes(w)).length})).filter(o=>o.s>1).sort((a,b)=>b.s-a.s).slice(0,6).map(o=>o.x)}
+function open(id,push=true){const f=F.find(x=>x.id==id);if(!f)return;const on=favs.includes(id),N=NM[f.n];
+ $('panel').innerHTML=`<div class="ptop"><button id="cls" aria-label="Cerrar">← Volver</button><button id="fv">${on?'★ Guardada':'☆ Guardar'}</button></div><div class="big art">${f.g()}</div>
+ <div class="legend"><span><i style="background:var(--red)"></i>medida normada</span><span><i style="background:var(--blue)"></i>elemento</span><span><i style="background:var(--fig)"></i>figura a escala</span></div>
+ <div class="pb"><span class="tag">${f.n} · ${esc(N[1])}</span><span class="tag">${esc(f.a)}</span><h2>${esc(f.t)}</h2><p style="margin:0;color:var(--mute)">${esc(f.d)}</p>
+ ${EXP[f.id]?`<div class="exp"><h3>¿Qué es y por qué?</h3><p>${esc(EXP[f.id][0])}</p><h3>Cómo se aplica</h3><p>${esc(EXP[f.id][1])}</p></div>`:''}
+ <table><thead><tr><th>Parámetro</th><th style="text-align:right">Valor</th></tr></thead><tbody>${f.v.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join('')}</tbody></table>
+ ${f.nota?`<div class="note">${esc(f.nota)}</div>`:''}${(t=>t.length?`<h3 style="font-size:16px;margin:14px 0 4px">Términos de esta ficha</h3><div class="terms">${t.map(g=>`<details class="term"><summary>${esc(g[0])}</summary><p>${esc(g[1])}</p></details>`).join('')}</div>`:'')(termsOf(f))}
+ <p class="src">Fuente: Norma Técnica ${f.n} ${esc(N[1])}, ${esc(f.a)} (${esc(N[2])}). Esquema ilustrativo, no a escala.</p>
+ ${(r=>r.length?`<h3 style="font-size:16px;margin:16px 0 6px">Relacionadas</h3><div class="rel">${r.map(x=>`<button data-rel="${x.id}"><small>${x.n}</small>${esc(x.t)}</button>`).join('')}</div>`:'')(related(f))}</div>`;
+ $('sheet').classList.add('open');document.body.style.overflow='hidden';$('panel').scrollTop=0;
+ if(push)try{location.hash=id}catch(e){}
+ $('cls').onclick=close;$('fv').onclick=()=>{favs=on?favs.filter(x=>x!=id):[...favs,id];saveF();open(id,false);render();renderFav()};
+ $('panel').querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>open(b.dataset.rel))}
+function close(){$('sheet').classList.remove('open');document.body.style.overflow='';if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}
+function renderFav(){const L=F.filter(f=>favs.includes(f.id));$('favs').innerHTML=L.length?L.map(f=>card(f)).join(''):'<div class="empty">Aún no guardas fichas. Abre una y toca ☆ Guardar.</div>'}
+$('nlist').innerHTML=NORMAS.map(([c,t,m,d])=>{const k=F.filter(f=>f.n==c).length;return`<button class="nrow" data-c="${c}"><span class="code">${c}</span><span><h3>${t}</h3><small>${m} · ${k} ficha${k==1?'':'s'}</small><p>${d}</p></span></button>`}).join('');
+
+/* ================= TEORÍA: interfaz ================= */
+const GN=GLOS.map(g=>({g,k:norm(g[0])}));
+function termsOf(f){const txt=norm([f.t,f.d,f.v.map(x=>x.join(' ')).join(' '),f.nota,(EXP[f.id]||[]).join(' ')].join(' '));return GN.filter(o=>new RegExp('(^|\\W)'+o.k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(s|es)?(\\W|$)').test(txt)||o.g[2]==f.id).slice(0,6).map(o=>o.g)}
+function glosMatch(q){const n=norm(q).trim();if(n.length<3)return [];const P=parse(q);const ws=[...P.words,...P.exp];return GN.filter(o=>o.k==n||ws.includes(o.k)||(n.length>=4&&o.k.startsWith(n))||ws.some(w=>w.length>4&&o.k.split(' ')[0]==w)).slice(0,2).map(o=>o.g)}
+function renderLecs(){$('lecs').innerHTML=LEC.map(([id,t,r,ps,gid,rel],i)=>{const g=F.find(f=>f.id==gid);return `<details class="lec" id="lec-${id}"><summary><span class="num">${i+1}</span><span><h3>${t}</h3><small>${r}</small></span></summary><div class="lb">${g?`<div class="art">${g.g()}</div>`:''}${ps.map(p=>`<p>${p}</p>`).join('')}<div class="rel">${rel.map(x=>{const f=F.find(y=>y.id==x);return f?`<button data-rel="${x}"><small>${f.n}</small>${esc(f.t)}</button>`:''}).join('')}</div></div></details>`}).join('')}
+function renderGlos(){const q=norm($('gq').value).trim();const L=GLOS.filter(g=>!q||norm(g[0]+' '+g[1]).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'es'));
+ $('gls').innerHTML=L.length?L.map(g=>`<div class="gi"><b>${esc(g[0])}</b><p>${esc(g[1])}</p>${g[2]?`<button data-rel="${g[2]}">Ver ficha →</button>`:''}</div>`).join(''):'<div class="empty">No hay términos con esa palabra.</div>'}
+
+/* ================= CALCULADORAS ================= */
+const row=(k,v,c='',sub='')=>`<tr><td>${k}${sub?`<small>${sub}</small>`:''}</td><td class="v ${c}">${v}</td></tr>`;
+const mod=w=>Math.ceil(w/0.6-1e-9)*0.6;
+$('aU').innerHTML=NORMAS.filter(n=>AFORO.some(a=>a[0]==n[0])).map(n=>`<optgroup label="${n[0]} ${n[1]}">${AFORO.map((a,i)=>a[0]==n[0]?`<option value="${i}" ${a[1]=='Oficinas'?'selected':''}>${a[1]} · ${a[2]} m²/pers.</option>`:'').join('')}</optgroup>`).join('');
+function calcA(){const a=AFORO[+$('aU').value],A=+$('aA').value,s=$('aS').checked;if(!(A>0)){$('aOut').innerHTML='';return}
+ const n=Math.ceil(A/a[2]-1e-9),fp=s?0.013:0.005,fe=s?0.015:0.008,pu=mod(n*fp),pa=Math.max(1.2,mod(n*fp)),es=Math.max(1.2,n*fe);
+ $('aOut').innerHTML=`<div class="res">${n} personas<small>${fmt(A)} m² ÷ ${a[2]} m²/persona (${a[0]}). Si hay mobiliario fijo, cuenta 1 persona por asiento.</small></div>
+ <table class="rt"><tbody>${row('Puertas y rampas',fmt(Math.max(1,pu))+' m','',`${n} × ${fp} = ${fmt(n*fp)} m → ${fmt(pu)} m en módulos de 0.60 · mín. 1.00 (A.120)`)}${row('Puerta que entrega a escalera','≥ 1.00 m')}${row('Pasajes de circulación',fmt(pa)+' m','',`mismo cálculo · mín. 1.20`)}${row('Escaleras',fmt(es)+' m','',`${n} × ${fe} = ${fmt(n*fe)} m · mín. 1.20`)}
+ ${row('Puertas abren hacia la evacuación',n>50?'sí':'no obligatorio',n>50?'':'ok',n>50?'más de 50 personas':'')}${row('Barra antipánico',n>100?'sí':'según uso',n>100?'':'ok',n>100?'más de 100 personas':'obligatoria en reunión > 50, salud, alto riesgo')}${row('Recorrido máximo','45 / 60 m','','sin / con rociadores')}</tbody></table>
+ <p class="src">A.130 Art. 22–24. El ancho total puede repartirse entre varias salidas. Verifica el número de escaleras en la A.010 Art. 32.</p>`}
+function calcR(){const h=+$('rH').value,t=$('rT').value;let out,svg='';if(!(h>0)){$('rOut').innerHTML='—<small>Ingresa un desnivel.</small>';$('rArt').innerHTML='';return}
+ let p,L,tr,note;if(t=='a010'){p=.12;L=h/p;tr=1;note=`Pendiente máxima 12% (A.010 Art. 21). Ancho ≥ 1.00 m. Si es ruta accesible usa la A.120.`}
+ else if(h<=0.30){p=.10;L=h/p;tr=1;note='Pendiente máxima 10% para desniveles hasta 0.30 m.'}
+ else if(h<=0.72){p=.08;L=h/p;tr=Math.ceil(L/9-1e-9);note='Pendiente máxima 8% para desniveles de 0.31 a 0.72 m. Tramo máximo 9.00 m.'}
+ else{p=.08;L=h/p;tr=Math.ceil(h/0.72-1e-9);note=`<span class="bad">La tabla de la A.120 llega a 0.72 m.</span> Como referencia: ${tr} tramos de ≤ 9.00 m al 8% con ${tr-1} descanso${tr>2?'s':''} de 1.50 m, o mejor un ascensor o plataforma (Art. 6 f, Art. 9).`}
+ const tot=L+(tr-1)*1.5;$('rOut').innerHTML=`${Math.round(p*100)}% · ${fmt(L)} m de rampa<small>${note} Longitud total con descansos: ${fmt(tot)} m.</small>`;
+ const sx=Math.min(330/tot,140),y0=200;let x=40,y=y0,d=`M40 ${y0}`;const dh=h/tr,lt=L/tr,sy=Math.min(140/h,300);
+ for(let i=0;i<tr;i++){x+=lt*sx;y-=dh*sy;d+=`L${x} ${y}`;if(i<tr-1){x+=1.5*sx;d+=`H${x}`}}
+ $('rArt').innerHTML=`<svg viewBox="0 0 420 240">${P('M10 200H410','gr')}${P(d+`H${Math.min(x+30,410)}`,'b')}${cH(40,x,222,fmt(tot)+' m en planta',true).replace(/y="239"/,'y="236"')}${cV(Math.min(x+40,400),200,y,fmt(h)+' m','end')}${T(40+lt*sx/2,y0-dh*sy/2-12,Math.round(p*100)+'%','t')}</svg>`}
+function calcE(){const h=+$('eH').value,pm=+$('eU').value;if(!(h>0)){$('eOut').innerHTML='—';$('eArt').innerHTML='';return}
+ const n=Math.ceil(h/0.18-1e-9),cp=h/n,pasos=n-1,tr=Math.ceil(pasos/17-1e-9),sug=Math.max(pm,Math.round((0.63-2*cp)*100)/100),Lp=pasos*sug+(tr-1)*0.90;
+ $('eOut').innerHTML=`${n} contrapasos de ${(cp*100).toFixed(1)} cm<small>Paso mínimo ${fmt(pm)} m → sugerido ${fmt(sug)} m (regla de confort 2cp + p ≈ 0.63, no exigida). ${pasos} pasos en ${tr} tramo${tr>1?'s':''}${tr>1?' con descanso de ≥ 0.90 m':''}. Desarrollo en planta ≈ ${fmt(Lp)} m.</small>`;
+ const k=Math.min(n,12),sx=300/k,sy=150/k;let d='M40 190';for(let i=0;i<k;i++)d+=`v-${sy}h${sx}`;d+='V190Z';
+ $('eArt').innerHTML=`<svg viewBox="0 0 420 220">${P(d)}${cV(30,190,190-sy,(cp*100).toFixed(1)+' cm','end').replace('text-anchor="end"','text-anchor="start"').replace(/x="23"/,'x="42"').replace(/y="[\d.]+"( class="t")/,'y="'+(190-sy-6)+'"$1')}${n>12?T(300,212,'(se dibujan 12 de '+n+')','n'):''}</svg>`}
+const PZ={A12:[30,15,10,10],B12:[25,13,10,10],A34:[35,25,15,15],B34:[30,16,13,13]};
+function calcP(){const H=+$('pH').value,key=$('pT').value+$('pL').value;if(!(H>0)){$('pOut').innerHTML='—';return}
+ let d=0,rest=H,i=0,det=[];while(rest>0&&i<4){const t=Math.min(18,rest);d+=t*PZ[key][i]/100;det.push(`${fmt(t)} m × ${PZ[key][i]}%`);rest-=t;i++}
+ if(H>72){d+=0.10*(H-72);det.push(`${fmt(H-72)} m × 0.10`)}const D=Math.max(2.10,d);
+ $('pOut').innerHTML=`${fmt(D)} m perpendicular<small>${det.join(' + ')} = ${fmt(d)} m${d<2.10?' → rige el mínimo de 2.10 m':''}. Lado paralelo al vano: ${fmt(D/2)} m (50%). Se mide desde el alféizar más bajo o 1.00 m sobre el piso.</small>`}
+function calcD(){const e=+$('dE').value||0,a=+$('dA').value||0,h=+$('dH').value||0,c=+$('dC').value||0;
+ const ea=e<=0?0:e<=500?Math.ceil(e*0.04-1e-9):20+Math.ceil((e-500)/100-1e-9);const sp=n=>n<=0?0:n<=50?1:1+Math.round(n*0.01);const ca=c<=0?0:c<=20?1:c<=50?2:c<=100?3:Math.round(c*0.03);
+ $('dOut').innerHTML=`<table class="rt"><tbody>${row('Estacionamientos accesibles (3.70 × 5.00)',ea)}${row('Espacios para silla de ruedas (0.90 × 1.20)',sp(a))}${row('Asientos con apoyabrazos (2%)',a>0?Math.ceil(a*0.02-1e-9):0)}${row('Habitaciones accesibles',sp(h))}${row('Espacios accesibles para comensales',ca)}</tbody></table><p class="src">A.120 Art. 11 d, 20, 25, 26, 27. Los accesibles se cuentan dentro del total.</p>`}
+function calcU(){const i=+$('uI').value||0,p=+$('uP').value||0;const a=Math.max(0.24,0.036*i),s=Math.sqrt(a);
+ $('uOut').innerHTML=`<table class="rt"><tbody>${row('Sección del ducto ('+i+' × 0.036, mín. 0.24)',fmt(a)+' m²')}${row('Equivale a un ducto cuadrado de',fmt(s)+' × '+fmt(s)+' m')}${row('Residuos por día ('+p+' × 4 L)',Math.round(p*4)+' L = '+(p*0.004).toFixed(3)+' m³')}</tbody></table><p class="src">A.010 Art. 43–44. Aumenta la sección si el ducto aloja montantes.</p>`}
+
+/* ================= EVENTOS ================= */
+$('q').addEventListener('input',()=>{go('buscar');render()});$('clr').onclick=()=>{$('q').value='';render();$('q').focus()};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.n){filtro=b.dataset.n;chips()}else{$('q').value=b.dataset.s}go('buscar');render()});
+document.addEventListener('click',e=>{const rb=e.target.closest('#v-aprende [data-rel]');if(rb){open(rb.dataset.rel);return}const c=e.target.closest('.card');if(c){open(c.dataset.id);return}const r=e.target.closest('.nrow');if(r){filtro=r.dataset.c;$('q').value='';chips();go('buscar');render()}});
+$('sheet').addEventListener('click',e=>{if(e.target.id=='sheet')close()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')close()});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&F.some(f=>f.id==h))open(h,false);else if(!h)$('sheet').classList.remove('open'),document.body.style.overflow=''});
+function go(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id=='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='fav')renderFav()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{go(b.dataset.v);window.scrollTo(0,0)});
+[['aU',calcA],['aA',calcA],['aS',calcA],['rH',calcR],['rT',calcR],['eH',calcE],['eU',calcE],['pH',calcP],['pL',calcP],['pT',calcP],['dE',calcD],['dA',calcD],['dH',calcD],['dC',calcD],['uI',calcU],['uP',calcU]].forEach(([i,f])=>{$(i).addEventListener('input',f);$(i).addEventListener('change',f)});
+renderLecs();renderGlos();$('gq').addEventListener('input',renderGlos);
+chips();render();calcA();calcR();calcE();calcP();calcD();calcU();
+{const h=location.hash.slice(1);if(h&&F.some(f=>f.id==h))open(h,false)}
+}
+</script>
+</body>
+</html>
